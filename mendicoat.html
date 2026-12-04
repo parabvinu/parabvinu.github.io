@@ -117,6 +117,13 @@ small{opacity:.75}
 <div id="over" class="overlay hide"><div class="panel" id="overBody"></div></div>
 
 <script>
+/* ===== RELAY SETTINGS: paste your TURN username and password between the quotes ===== */
+const TURN_USERNAME='vinayak.iloopworld@gmail.com';
+const TURN_PASSWORD='Vinayak@28';
+/* ==================================================================================== */
+const ICE=[{urls:['stun:stun.l.google.com:19302','stun:stun.cloudflare.com:3478']}];
+if(TURN_USERNAME&&TURN_PASSWORD) ICE.push({urls:['turn:global.relay.metered.ca:80','turn:global.relay.metered.ca:80?transport=tcp','turn:global.relay.metered.ca:443','turns:global.relay.metered.ca:443?transport=tcp'],username:TURN_USERNAME,credential:TURN_PASSWORD});
+const PEER_OPTS={config:{iceServers:ICE}};
 const SUITS=['♠','♥','♣','♦'], VALUES=['2','3','4','5','6','7','8','9','10','J','Q','K','A'];
 const PREFIX='mendikot-room-', ABC='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const $=id=>document.getElementById(id);
@@ -151,7 +158,7 @@ $('createBtn').onclick=()=>{
   isHost=true; code=randomCode(); password=randomCode();
   settings={target:+$('target').value,tmode:$('tmode').value};
   players=[{name:myName(),conn:null,on:true},null,null,null];
-  peer=new Peer(PREFIX+code);
+  peer=new Peer(PREFIX+code,PEER_OPTS);
   peer.on('open',()=>{show('lobby');broadcast()});
   peer.on('connection',onConnection);
   peer.on('disconnected',()=>{if(!peer.destroyed)peer.reconnect()});
@@ -259,14 +266,19 @@ function swapSeats(i){ // host picks partners before the game starts
   broadcast();
 }
 
+// Phones pause background tabs: reconnect when the host comes back to the game
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&isHost&&peer&&peer.disconnected&&!peer.destroyed)peer.reconnect()});
+
 /* ---------- GUEST ---------- */
 $('joinBtn').onclick=()=>{
   const c=$('code').value.trim().toUpperCase(), pw=$('pass').value.trim().toUpperCase();
   if(c.length!==6||pw.length!==6) return fail('Enter the 6-character room code and password.');
   if(!ready()) return;
-  peer=new Peer();
+  peer=new Peer(PEER_OPTS);
   let joined=false;
+  let reached=false; // true once the matchmaking server answers
   peer.on('open',()=>{
+    reached=true;
     hostConn=peer.connect(PREFIX+c,{reliable:true});
     hostConn.on('open',()=>hostConn.send({type:'join',name:myName(),password:pw,token:getToken()}));
     hostConn.on('data',m=>{
@@ -276,7 +288,7 @@ $('joinBtn').onclick=()=>{
     hostConn.on('close',()=>{if(joined){$('over').classList.add('hide');show('home');fail('Disconnected. Join again with the same code and password.');peer.destroy()}});
   });
   peer.on('error',e=>fail(e.type==='peer-unavailable'?'Room not found. Check the code.':'Connection error: '+e.type));
-  setTimeout(()=>{if(!joined&&!peer.destroyed&&$('err').textContent==='Connecting…'){fail('Could not connect. Try again or use another network.');peer.destroy()}},20000);
+  setTimeout(()=>{if(!joined&&!peer.destroyed&&$('err').textContent==='Connecting…'){fail(!reached?'Error 1: cannot reach the game server. Check internet, VPN or ad blocker.':'Error 2: your network and the host cannot link. '+(TURN_USERNAME?'Check the relay settings.':'A relay (TURN) needs to be set up.')+' Also ask the host to keep the game open on screen.');peer.destroy()}},20000);
 };
 
 /* ---------- SCREEN ---------- */
