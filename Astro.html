@@ -1,0 +1,532 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Horary & Astrology Chart Viewer</title>
+<style>
+  :root{
+    --accent:#6a1b9a;
+    --muted:#666;
+    --bg:#f7f5fb;
+    --card:#fff;
+  }
+  body{font-family:Inter,system-ui,Segoe UI,Arial; margin:0; background:var(--bg); color:#222;}
+  header{padding:18px 20px; background:linear-gradient(90deg,#fff,#f3e8ff); border-bottom:1px solid #eee;}
+  h1{margin:0; color:var(--accent); font-size:20px;}
+  .container{max-width:1100px; margin:20px auto; padding:0 16px;}
+  .grid{display:grid; grid-template-columns:360px 1fr; gap:18px;}
+  .card{background:var(--card); padding:14px; border-radius:10px; box-shadow:0 6px 18px rgba(100,80,120,0.06);}
+  form .row{display:flex; gap:8px; margin-bottom:8px;}
+  label{font-size:13px; color:var(--muted); display:block; margin-bottom:6px;}
+  input,select{width:100%; padding:8px 10px; border-radius:6px; border:1px solid #e6e0ef; font-size:14px;}
+  button{background:var(--accent); color:#fff; border:none; padding:10px 12px; border-radius:8px; cursor:pointer;}
+  .wheel-wrap{display:flex; gap:12px; align-items:flex-start; flex-wrap:wrap;}
+  .wheel{width:520px; height:520px; background:linear-gradient(180deg,#fff,#faf5ff); border-radius:12px; display:flex; align-items:center; justify-content:center;}
+  .panels{display:grid; grid-template-columns:1fr 1fr; gap:10px;}
+  .list-item{padding:8px; border-radius:8px; background:#fbf8ff; margin-bottom:8px; font-size:14px;}
+  .muted{color:var(--muted); font-size:13px;}
+  .legend{display:flex; gap:8px; flex-wrap:wrap; margin-top:8px;}
+  .legend span{background:#fff; padding:6px 8px; border-radius:6px; border:1px solid #eee; font-size:13px;}
+  @media(max-width:980px){ .grid{grid-template-columns:1fr; } .wheel{width:420px;height:420px;} }
+  /* small helper for planet labels inside SVG */
+  .planet-label{font-family:Inter,Arial; font-size:12px; fill:#2b0b3a; font-weight:600;}
+  .cusp-label{font-size:11px; fill:#6a1b9a;}
+</style>
+</head>
+<body>
+<header>
+  <div class="container">
+    <h1>Horary & Astrology Chart Viewer — Cusps · Mahadasha · Antardasha</h1>
+  </div>
+</header>
+
+<main class="container">
+  <div class="grid">
+    <!-- Left: Input & Info -->
+    <div class="card">
+      <form id="astroForm">
+        <div style="display:flex;gap:8px;margin-bottom:10px;">
+          <div style="flex:1">
+            <label>Date</label>
+            <input type="date" id="date" required />
+          </div>
+          <div style="width:120px">
+            <label>Time</label>
+            <input type="time" id="time" step="1" required />
+          </div>
+        </div>
+
+        <div class="row">
+          <div style="flex:1">
+            <label>Timezone (IANA)</label>
+            <input id="tz" placeholder="Asia/Kolkata" value="Asia/Kolkata" />
+          </div>
+          <div style="width:120px">
+            <label>Lat</label>
+            <input id="lat" placeholder="19.2183" />
+          </div>
+        </div>
+        <div class="row">
+          <div style="flex:1">
+            <label>Lon</label>
+            <input id="lon" placeholder="72.8567" />
+          </div>
+          <div style="width:120px">
+            <label>Type</label>
+            <select id="type">
+              <option value="natal">Natal</option>
+              <option value="horary">Horary</option>
+            </select>
+          </div>
+        </div>
+
+        <div style="display:flex;gap:8px;margin-top:8px;">
+          <button type="submit">Generate Chart</button>
+          <button type="button" id="mockBtn" style="background:#444">Use Mock Data</button>
+        </div>
+
+        <p class="muted" style="margin-top:10px;">
+          **API integration:** Edit `API_URL` and `API_KEY` in the script. The app expects JSON with houses, planets, cusps, mahadasha, antardasha.
+        </p>
+      </form>
+
+      <hr style="margin:12px 0;border:none;border-top:1px solid #f0e9f8" />
+
+      <div>
+        <h3 style="margin:6px 0;color:var(--accent)">Cusps</h3>
+        <div id="cuspsPanel" class="muted">No data yet.</div>
+      </div>
+
+      <div style="margin-top:12px;">
+        <h3 style="margin:6px 0;color:var(--accent)">Mahadasha</h3>
+        <div id="mahaPanel" class="muted">No data yet.</div>
+      </div>
+
+      <div style="margin-top:12px;">
+        <h3 style="margin:6px 0;color:var(--accent)">Antardasha</h3>
+        <div id="antaPanel" class="muted">No data yet.</div>
+      </div>
+    </div>
+
+    <!-- Right: Chart -->
+    <div class="card">
+      <div class="wheel-wrap">
+        <div class="wheel" id="wheelContainer" aria-hidden="false">
+          <!-- SVG wheel will be injected here -->
+        </div>
+
+        <div style="width:260px">
+          <h3 style="margin-top:0;color:var(--accent)">Legend</h3>
+          <div class="legend">
+            <span>Houses (1–12)</span>
+            <span>Planets</span>
+            <span>Cusps</span>
+            <span>Mahadasha</span>
+          </div>
+
+          <div style="margin-top:12px;">
+            <h4 style="margin:6px 0">Planets</h4>
+            <div id="planetList" class="muted">No planets yet.</div>
+          </div>
+
+          <div style="margin-top:12px;">
+            <h4 style="margin:6px 0">Notes</h4>
+            <div class="muted">Replace the placeholder API with a real astrology service that returns house/planet positions and dasha data.</div>
+          </div>
+        </div>
+      </div>
+
+      <div style="margin-top:14px;">
+        <h3 style="margin:6px 0;color:var(--accent)">Raw API Response (debug)</h3>
+        <pre id="raw" style="max-height:160px;overflow:auto;background:#faf7ff;padding:10px;border-radius:8px;border:1px solid #f0e6f8"></pre>
+      </div>
+    </div>
+  </div>
+</main>
+
+<script>
+/*
+  Single-file astrology viewer.
+  - Replace API_URL and API_KEY with your provider.
+  - Expected API response (example):
+  {
+    houses: [{num:1,startDegree:0,endDegree:30,sign:"Aries"}, ...],
+    planets: [{name:"Sun",house:1,degree:12.3,sign:"Aries"}, ...],
+    cusps: [{house:1,sign:"Aries",degree:0.5}, ...],
+    mahadasha: [{planet:"Moon",from:"2026-01-01",to:"2036-01-01"}],
+    antardasha: [{period:"Moon/Moon",from:"2026-01-01",to:"2027-01-01"}]
+  }
+*/
+
+const API_URL = "https://YOUR_ASTRO_API/compute"; // <-- replace with real endpoint
+const API_KEY = "YOUR_API_KEY"; // <-- replace with your key or remove if not needed
+
+const form = document.getElementById('astroForm');
+const wheelContainer = document.getElementById('wheelContainer');
+const cuspsPanel = document.getElementById('cuspsPanel');
+const mahaPanel = document.getElementById('mahaPanel');
+const antaPanel = document.getElementById('antaPanel');
+const planetList = document.getElementById('planetList');
+const raw = document.getElementById('raw');
+const mockBtn = document.getElementById('mockBtn');
+
+form.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  try {
+    const payload = gatherInput();
+    await fetchAndRender(payload);
+  } catch(err) {
+    alert('Input error: ' + err.message);
+    raw.textContent = err.message;
+  }
+});
+
+mockBtn.addEventListener('click', async () => {
+  const payload = gatherInput();
+  await fetchAndRender(payload, true);
+});
+
+function gatherInput(){
+  const date = document.getElementById('date').value;
+  const time = document.getElementById('time').value;
+  const tz = document.getElementById('tz').value || 'UTC';
+  const lat = parseFloat(document.getElementById('lat').value) || 0;
+  const lon = parseFloat(document.getElementById('lon').value) || 0;
+  const type = document.getElementById('type').value;
+  
+  // Validate inputs
+  if(!date || !time) {
+    throw new Error('Date and time are required');
+  }
+  if(isNaN(lat) || isNaN(lon)) {
+    throw new Error('Invalid coordinates');
+  }
+  if(lat < -90 || lat > 90) {
+    throw new Error('Latitude must be between -90 and 90');
+  }
+  if(lon < -180 || lon > 180) {
+    throw new Error('Longitude must be between -180 and 180');
+  }
+  
+  return { date, time, tz, lat, lon, type };
+}
+
+async function fetchAndRender(payload, useMock=false){
+  setStatus('Computing chart...');
+  try {
+    let data;
+    if(useMock){
+      data = mockResponse();
+    } else {
+      // Validate API configuration
+      if(API_URL === 'https://YOUR_ASTRO_API/compute') {
+        throw new Error('API endpoint not configured. Please set API_URL in the script.');
+      }
+      
+      // Build request body according to your API's spec
+      const body = {
+        datetime: payload.date + 'T' + payload.time,
+        timezone: payload.tz,
+        latitude: payload.lat,
+        longitude: payload.lon,
+        type: payload.type
+      };
+
+      const res = await fetch(API_URL, {
+        method: 'POST',
+        headers: {
+          'Content-Type':'application/json',
+          ...(API_KEY ? {'Authorization': 'Bearer ' + API_KEY} : {})
+        },
+        body: JSON.stringify(body)
+      });
+
+      if(!res.ok) {
+        throw new Error(`API error: ${res.status} ${res.statusText}. Check console for details.`);
+      }
+      
+      data = await res.json();
+      
+      // Validate response structure
+      if(!data || typeof data !== 'object') {
+        throw new Error('Invalid API response: expected JSON object');
+      }
+    }
+
+    // Validate data structure before rendering
+    if(!data.houses || !Array.isArray(data.houses)) {
+      data.houses = [];
+    }
+    if(!data.planets || !Array.isArray(data.planets)) {
+      data.planets = [];
+    }
+    if(!data.cusps || !Array.isArray(data.cusps)) {
+      data.cusps = [];
+    }
+    if(!data.mahadasha || !Array.isArray(data.mahadasha)) {
+      data.mahadasha = [];
+    }
+    if(!data.antardasha || !Array.isArray(data.antardasha)) {
+      data.antardasha = [];
+    }
+
+    raw.textContent = JSON.stringify(data, null, 2);
+    renderCusps(data.cusps);
+    renderDashas(data.mahadasha, data.antardasha);
+    renderPlanetList(data.planets);
+    renderWheel(data.houses, data.planets, data.cusps);
+    setStatus('Chart ready ✓');
+  } catch(err){
+    console.error('Chart computation error:', err);
+    raw.textContent = '❌ ERROR:\n\n' + err.message + '\n\nCheck browser console for details.';
+    setStatus('❌ Error: ' + err.message);
+    
+    // Clear rendered data on error
+    cuspsPanel.innerHTML = '<span class="muted" style="color:red;">Error: ' + err.message + '</span>';
+    mahaPanel.innerHTML = '';
+    antaPanel.innerHTML = '';
+    planetList.innerHTML = '';
+    wheelContainer.innerHTML = '';
+  }
+}
+
+function setStatus(msg){
+  document.title = msg + ' — Astrology Chart Viewer';
+  console.log('[Status]', msg);
+}
+
+/* ---------- Rendering helpers ---------- */
+
+function renderCusps(cusps){
+  try {
+    if(!cusps || !Array.isArray(cusps) || !cusps.length){ 
+      cuspsPanel.innerHTML = '<span class="muted">No cusps available.</span>'; 
+      return; 
+    }
+    cuspsPanel.innerHTML = '';
+    cusps.forEach(c => {
+      if(!c || !c.house || !c.sign) return; // Skip invalid entries
+      const el = document.createElement('div');
+      el.className = 'list-item';
+      el.innerHTML = `<strong>House ${c.house}</strong>: ${c.sign} ${formatDeg(c.degree)}`;
+      cuspsPanel.appendChild(el);
+    });
+  } catch(err) {
+    console.error('Error rendering cusps:', err);
+    cuspsPanel.innerHTML = '<span class="muted" style="color:red;">Error rendering cusps</span>';
+  }
+}
+
+function renderDashas(maha, anta){
+  try {
+    mahaPanel.innerHTML = (!maha || !maha.length) ? '<span class="muted">No Mahadasha data.</span>' : '';
+    antaPanel.innerHTML = (!anta || !anta.length) ? '<span class="muted">No Antardasha data.</span>' : '';
+
+    if(maha && Array.isArray(maha)) {
+      maha.forEach(m => {
+        if(!m || !m.planet) return; // Skip invalid entries
+        const el = document.createElement('div');
+        el.className = 'list-item';
+        el.innerHTML = `<strong>${m.planet}</strong> — ${m.from || '?'} → ${m.to || '?'}`;
+        mahaPanel.appendChild(el);
+      });
+    }
+
+    if(anta && Array.isArray(anta)) {
+      anta.forEach(a => {
+        if(!a || !a.period) return; // Skip invalid entries
+        const el = document.createElement('div');
+        el.className = 'list-item';
+        el.innerHTML = `<strong>${a.period}</strong> — ${a.from || '?'} → ${a.to || '?'}`;
+        antaPanel.appendChild(el);
+      });
+    }
+  } catch(err) {
+    console.error('Error rendering dashas:', err);
+  }
+}
+
+function renderPlanetList(planets){
+  try {
+    if(!planets || !Array.isArray(planets) || !planets.length){ 
+      planetList.innerHTML = '<span class="muted">No planets.</span>'; 
+      return; 
+    }
+    planetList.innerHTML = '';
+    planets.forEach(p => {
+      if(!p || !p.name) return; // Skip invalid entries
+      const d = document.createElement('div');
+      d.className = 'list-item';
+      d.innerHTML = `<strong>${p.name}</strong> — House ${p.house || '?'} · ${p.sign || '?'} ${formatDeg(p.degree)}`;
+      planetList.appendChild(d);
+    });
+  } catch(err) {
+    console.error('Error rendering planet list:', err);
+    planetList.innerHTML = '<span class="muted" style="color:red;">Error rendering planets</span>';
+  }
+}
+
+/* ---------- SVG wheel ---------- */
+function renderWheel(houses, planets, cusps){
+  // create a 520x520 SVG wheel with 12 segments
+  const size = 520;
+  const cx = size/2, cy = size/2, r = size/2 - 18;
+  const svgNS = "http://www.w3.org/2000/svg";
+  const svg = document.createElementNS(svgNS, 'svg');
+  svg.setAttribute('width', size);
+  svg.setAttribute('height', size);
+  svg.setAttribute('viewBox', `0 0 ${size} ${size}`);
+
+  // background circle
+  const bg = document.createElementNS(svgNS,'circle');
+  bg.setAttribute('cx',cx); bg.setAttribute('cy',cy); bg.setAttribute('r',r+8);
+  bg.setAttribute('fill','#fff');
+  bg.setAttribute('stroke','#f0e6f8');
+  svg.appendChild(bg);
+
+  // draw 12 segments
+  for(let i=0;i<12;i++){
+    const startAngle = (i * 30) - 90; // start at top
+    const endAngle = startAngle + 30;
+    const path = sectorPath(cx,cy,r-40, r, startAngle, endAngle);
+    const seg = document.createElementNS(svgNS,'path');
+    seg.setAttribute('d', path);
+    seg.setAttribute('fill', i%2===0 ? '#fbf7ff' : '#fff');
+    seg.setAttribute('stroke','#efe6f6');
+    svg.appendChild(seg);
+
+    // house number label
+    const midAngle = (startAngle + endAngle)/2 * Math.PI/180;
+    const lx = cx + (r-18) * Math.cos(midAngle);
+    const ly = cy + (r-18) * Math.sin(midAngle);
+    const txt = document.createElementNS(svgNS,'text');
+    txt.setAttribute('x', lx);
+    txt.setAttribute('y', ly+4);
+    txt.setAttribute('text-anchor','middle');
+    txt.setAttribute('class','cusp-label');
+    txt.textContent = (i+1);
+    svg.appendChild(txt);
+  }
+
+  // draw cusps (if provided)
+  (cusps || []).forEach(c => {
+    // cusp degree relative to wheel: 0 Aries at top; convert sign+degree to angle if provided as absolute degree
+    const angle = degToAngle(c.absoluteDegree || ((c.house-1)*30 + (c.degree||0)));
+    const x1 = cx + (r-6) * Math.cos(angle);
+    const y1 = cy + (r-6) * Math.sin(angle);
+    const x2 = cx + (r-40) * Math.cos(angle);
+    const y2 = cy + (r-40) * Math.sin(angle);
+    const line = document.createElementNS(svgNS,'line');
+    line.setAttribute('x1',x1); line.setAttribute('y1',y1); line.setAttribute('x2',x2); line.setAttribute('y2',y2);
+    line.setAttribute('stroke','#caa3e6'); line.setAttribute('stroke-width','2');
+    svg.appendChild(line);
+  });
+
+  // place planets
+  (planets || []).forEach(p => {
+    // compute angle from absolute degree (0 Aries at top)
+    const absDeg = p.absoluteDegree !== undefined ? p.absoluteDegree : ((p.house-1)*30 + (p.degree||0));
+    const angle = degToAngle(absDeg);
+    const px = cx + (r-70) * Math.cos(angle);
+    const py = cy + (r-70) * Math.sin(angle);
+
+    // planet circle
+    const circ = document.createElementNS(svgNS,'circle');
+    circ.setAttribute('cx',px); circ.setAttribute('cy',py); circ.setAttribute('r',14);
+    circ.setAttribute('fill','#fff'); circ.setAttribute('stroke','#d6b8f0');
+    svg.appendChild(circ);
+
+    // planet label
+    const label = document.createElementNS(svgNS,'text');
+    label.setAttribute('x', px); label.setAttribute('y', py+5);
+    label.setAttribute('text-anchor','middle');
+    label.setAttribute('class','planet-label');
+    label.textContent = p.name.slice(0,3);
+    svg.appendChild(label);
+  });
+
+  // clear and append
+  wheelContainer.innerHTML = '';
+  wheelContainer.appendChild(svg);
+}
+
+/* ---------- Utilities ---------- */
+
+function sectorPath(cx,cy,innerR,outerR,startDeg,endDeg){
+  // returns path string for donut sector
+  const s1 = polarToCartesian(cx,cy,outerR,endDeg);
+  const s2 = polarToCartesian(cx,cy,outerR,startDeg);
+  const s3 = polarToCartesian(cx,cy,innerR,startDeg);
+  const s4 = polarToCartesian(cx,cy,innerR,endDeg);
+  const large = (endDeg - startDeg) > 180 ? 1 : 0;
+  return [
+    'M', s1.x, s1.y,
+    'A', outerR, outerR, 0, large, 0, s2.x, s2.y,
+    'L', s3.x, s3.y,
+    'A', innerR, innerR, 0, large, 1, s4.x, s4.y,
+    'Z'
+  ].join(' ');
+}
+
+function polarToCartesian(cx,cy,r,deg){
+  const rad = (deg-90) * Math.PI/180;
+  return { x: cx + (r * Math.cos(rad)), y: cy + (r * Math.sin(rad)) };
+}
+
+function degToAngle(deg){
+  // convert degree (0 Aries at 0) to radians with 0 at top
+  const angleDeg = deg - 90;
+  return angleDeg * Math.PI/180;
+}
+
+function formatDeg(d){
+  if(d===undefined || d===null) return '';
+  const deg = Math.floor(d);
+  const min = Math.floor((d - deg) * 60);
+  return `${deg}°${String(min).padStart(2,'0')}'`;
+}
+
+/* ---------- Mock data ---------- */
+function mockResponse(){
+  // simple mock: houses 1..12, planets placed, cusps, and dashas
+  const houses = Array.from({length:12}, (_,i) => ({
+    num: i+1,
+    startDegree: i*30,
+    endDegree: i*30+30,
+    sign: ['Aries','Taurus','Gemini','Cancer','Leo','Virgo','Libra','Scorpio','Sagittarius','Capricorn','Aquarius','Pisces'][i]
+  }));
+
+  const planets = [
+    {name:'Sun', house:1, degree:12.3, sign:'Aries', absoluteDegree: 12.3},
+    {name:'Moon', house:2, degree:5.6, sign:'Taurus', absoluteDegree: 35.6},
+    {name:'Mars', house:4, degree:22.1, sign:'Cancer', absoluteDegree: 112.1},
+    {name:'Mercury', house:1, degree:25.4, sign:'Aries', absoluteDegree: 25.4},
+    {name:'Jupiter', house:7, degree:3.2, sign:'Libra', absoluteDegree: 183.2},
+    {name:'Saturn', house:10, degree:18.9, sign:'Capricorn', absoluteDegree: 288.9}
+  ];
+
+  const cusps = houses.map(h => ({house:h.num, sign:h.sign, degree: h.startDegree % 30, absoluteDegree: h.startDegree}));
+
+  const mahadasha = [
+    {planet:'Sun', from:'2014-01-01', to:'2020-01-01'},
+    {planet:'Moon', from:'2020-01-01', to:'2030-01-01'}
+  ];
+
+  const antardasha = [
+    {period:'Moon/Moon', from:'2020-01-01', to:'2021-06-01'},
+    {period:'Moon/Mars', from:'2021-06-01', to:'2022-12-01'}
+  ];
+
+  return { houses, planets, cusps, mahadasha, antardasha };
+}
+
+/* ---------- Initialize with today's date ---------- */
+(function init(){
+  const d = new Date();
+  document.getElementById('date').value = d.toISOString().slice(0,10);
+  document.getElementById('time').value = d.toTimeString().slice(0,8);
+})();
+</script>
+</body>
+</html>

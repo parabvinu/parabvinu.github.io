@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>3D Hover Wallpaper</title>
+
+<style>
+    *{
+        margin:0;
+        padding:0;
+        box-sizing:border-box;
+    }
+
+    body{
+        height:100vh;
+        display:flex;
+        justify-content:center;
+        align-items:center;
+        background:#111;
+        overflow:hidden;
+        font-family:Arial, sans-serif;
+    }
+
+    .container{
+        perspective:1200px;
+    }
+
+    .card{
+        width:500px;
+        height:300px;
+        border-radius:25px;
+        position:relative;
+        transform-style:preserve-3d;
+        transition:transform 0.1s ease;
+        overflow:hidden;
+        box-shadow:
+            0 20px 40px rgba(0,0,0,0.5),
+            0 0 40px rgba(0,255,255,0.3);
+    }
+
+    .card img{
+        width:100%;
+        height:100%;
+        object-fit:cover;
+        border-radius:25px;
+    }
+
+    .glow{
+        position:absolute;
+        inset:0;
+        background:linear-gradient(
+            135deg,
+            rgba(255,255,255,0.25),
+            rgba(255,255,255,0)
+        );
+        transform:translateZ(40px);
+        pointer-events:none;
+    }
+
+    .title{
+        position:absolute;
+        bottom:20px;
+        left:20px;
+        color:white;
+        font-size:28px;
+        font-weight:bold;
+        transform:translateZ(50px);
+        text-shadow:0 5px 10px rgba(0,0,0,0.5);
+    }
+</style>
+</head>
+
+<body>
+
+<div class="container">
+    <div class="card" id="card">
+        <img src="https://images.unsplash.com/photo-1506744038136-46273834b3fb?q=80&w=1200&auto=format&fit=crop" alt="Wallpaper">
+
+        <div class="glow"></div>
+
+        <div class="title">
+            3D Wallpaper
+        </div>
+    </div>
+</div>
+
+<script>
+    const card = document.getElementById("card");
+
+    card.addEventListener("mousemove", (e) => {
+
+        const rect = card.getBoundingClientRect();
+
+        const x = e.clientX - rect.left;
+        const y = e.clientY - rect.top;
+
+        const centerX = rect.width / 2;
+        const centerY = rect.height / 2;
+
+        const rotateX = ((y - centerY) / centerY) * -15;
+        const rotateY = ((x - centerX) / centerX) * 15;
+
+        card.style.transform = `
+            rotateX(${rotateX}deg)
+            rotateY(${rotateY}deg)
+            scale(1.05)
+        `;
+    });
+
+    card.addEventListener("mouseleave", () => {
+        card.style.transform = `
+            rotateX(0deg)
+            rotateY(0deg)
+            scale(1)
+        `;
+    });
+</script>
+
+</body>
+</html>

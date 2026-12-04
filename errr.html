@@ -1,0 +1,1706 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Vedic Kundali Generator</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>🕉️ Vedic Kundali Generator</h1>
+            <p>Generate your birth chart (Janam Kundali) based on Vedic Astrology</p>
+        </header>
+
+        <div class="main-content">
+            <!-- Input Form -->
+            <div class="input-section">
+                <h2>📝 Birth Details</h2>
+                <form id="kundali-form">
+                    <div class="form-group">
+                        <label for="name">Name</label>
+                        <input type="text" id="name" placeholder="Enter your name" required>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="birthdate">Date of Birth</label>
+                        <input type="date" id="birthdate" required>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="birthtime">Time of Birth</label>
+                        <input type="time" id="birthtime" step="1" required>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="birthplace">Place of Birth</label>
+                        <div class="place-input-wrapper">
+                            <input type="text" id="birthplace" placeholder="Enter city name" required>
+                            <button type="button" id="search-place" class="btn-search">🔍</button>
+                        </div>
+                        <div id="place-suggestions" class="suggestions"></div>
+                    </div>
+
+                    <div class="form-row">
+                        <div class="form-group half">
+                            <label for="latitude">Latitude</label>
+                            <input type="number" id="latitude" step="0.0001" placeholder="Auto-filled" readonly>
+                        </div>
+                        <div class="form-group half">
+                            <label for="longitude">Longitude</label>
+                            <input type="number" id="longitude" step="0.0001" placeholder="Auto-filled" readonly>
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="timezone">Timezone (GMT offset)</label>
+                        <select id="timezone">
+                            <option value="-12">GMT-12:00</option>
+                            <option value="-11">GMT-11:00</option>
+                            <option value="-10">GMT-10:00</option>
+                            <option value="-9">GMT-09:00</option>
+                            <option value="-8">GMT-08:00</option>
+                            <option value="-7">GMT-07:00</option>
+                            <option value="-6">GMT-06:00</option>
+                            <option value="-5">GMT-05:00</option>
+                            <option value="-4">GMT-04:00</option>
+                            <option value="-3">GMT-03:00</option>
+                            <option value="-2">GMT-02:00</option>
+                            <option value="-1">GMT-01:00</option>
+                            <option value="0">GMT+00:00</option>
+                            <option value="1">GMT+01:00</option>
+                            <option value="2">GMT+02:00</option>
+                            <option value="3">GMT+03:00</option>
+                            <option value="4">GMT+04:00</option>
+                            <option value="5">GMT+05:00</option>
+                            <option value="5.5" selected>GMT+05:30 (India)</option>
+                            <option value="6">GMT+06:00</option>
+                            <option value="7">GMT+07:00</option>
+                            <option value="8">GMT+08:00</option>
+                            <option value="9">GMT+09:00</option>
+                            <option value="10">GMT+10:00</option>
+                            <option value="11">GMT+11:00</option>
+                            <option value="12">GMT+12:00</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="chart-style">Chart Style</label>
+                        <select id="chart-style">
+                            <option value="north">North Indian</option>
+                            <option value="south">South Indian</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="ayanamsa">Ayanamsa</label>
+                        <select id="ayanamsa">
+                            <option value="lahiri" selected>Lahiri (Chitrapaksha)</option>
+                            <option value="raman">Raman</option>
+                            <option value="krishnamurti">Krishnamurti (KP)</option>
+                        </select>
+                    </div>
+
+                    <button type="submit" class="btn-generate">🔮 Generate Kundali</button>
+                </form>
+            </div>
+
+            <!-- Kundali Display -->
+            <div class="kundali-section" id="kundali-section">
+                <div class="kundali-header">
+                    <h2 id="chart-title">Janam Kundali</h2>
+                    <div class="chart-type-toggle">
+                        <button class="toggle-btn active" data-chart="rashi">Rashi Chart</button>
+                        <button class="toggle-btn" data-chart="navamsa">Navamsa (D9)</button>
+                    </div>
+                </div>
+
+                <div class="chart-container">
+                    <canvas id="kundali-chart" width="500" height="500"></canvas>
+                </div>
+
+                <!-- Planetary Details -->
+                <div class="planet-details">
+                    <h3>🪐 Planetary Positions</h3>
+                    <table id="planet-table">
+                        <thead>
+                            <tr>
+                                <th>Planet</th>
+                                <th>Sign</th>
+                                <th>Degree</th>
+                                <th>Nakshatra</th>
+                                <th>Pada</th>
+                                <th>House</th>
+                            </tr>
+                        </thead>
+                        <tbody></tbody>
+                    </table>
+                </div>
+
+                <!-- Lagna and Other Details -->
+                <div class="lagna-details">
+                    <h3>📊 Chart Summary</h3>
+                    <div class="summary-grid" id="summary-grid"></div>
+                </div>
+
+                <!-- Print Button -->
+                <div class="actions">
+                    <button class="btn-print" onclick="window.print()">🖨️ Print Kundali</button>
+                    <button class="btn-save" id="save-image">💾 Save as Image</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Legend -->
+        <div class="legend" id="legend">
+            <h3>📖 Planet Symbols</h3>
+            <div class="legend-grid">
+                <div class="legend-item"><span class="symbol sun">Su</span> Sun (Surya)</div>
+                <div class="legend-item"><span class="symbol moon">Mo</span> Moon (Chandra)</div>
+                <div class="legend-item"><span class="symbol mars">Ma</span> Mars (Mangal)</div>
+                <div class="legend-item"><span class="symbol mercury">Me</span> Mercury (Budh)</div>
+                <div class="legend-item"><span class="symbol jupiter">Ju</span> Jupiter (Guru)</div>
+                <div class="legend-item"><span class="symbol venus">Ve</span> Venus (Shukra)</div>
+                <div class="legend-item"><span class="symbol saturn">Sa</span> Saturn (Shani)</div>
+                <div class="legend-item"><span class="symbol rahu">Ra</span> Rahu</div>
+                <div class="legend-item"><span class="symbol ketu">Ke</span> Ketu</div>
+                <div class="legend-item"><span class="symbol asc">As</span> Ascendant (Lagna)</div>
+            </div>
+        </div>
+    </div>
+
+    <div id="loading" class="loading-overlay">
+        <div class="spinner"></div>
+        <p>Calculating planetary positions...</p>
+    </div>
+<style>
+
+/* Reset and Base Styles */
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+    min-height: 100vh;
+    color: #fff;
+    line-height: 1.6;
+}
+
+.container {
+    max-width: 1400px;
+    margin: 0 auto;
+    padding: 20px;
+}
+
+/* Header */
+header {
+    text-align: center;
+    padding: 30px 0;
+    border-bottom: 2px solid rgba(255, 215, 0, 0.3);
+    margin-bottom: 30px;
+}
+
+header h1 {
+    font-size: 2.5rem;
+    background: linear-gradient(135deg, #ffd700, #ff8c00);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    margin-bottom: 10px;
+    text-shadow: 0 0 30px rgba(255, 215, 0, 0.3);
+}
+
+header p {
+    color: #aaa;
+    font-size: 1.1rem;
+}
+
+/* Main Content Layout */
+.main-content {
+    display: grid;
+    grid-template-columns: 350px 1fr;
+    gap: 30px;
+    align-items: start;
+}
+
+@media (max-width: 900px) {
+    .main-content {
+        grid-template-columns: 1fr;
+    }
+}
+
+/* Input Section */
+.input-section {
+    background: rgba(255, 255, 255, 0.05);
+    border-radius: 20px;
+    padding: 25px;
+    border: 1px solid rgba(255, 215, 0, 0.2);
+    backdrop-filter: blur(10px);
+}
+
+.input-section h2 {
+    color: #ffd700;
+    margin-bottom: 20px;
+    font-size: 1.3rem;
+}
+
+.form-group {
+    margin-bottom: 18px;
+}
+
+.form-group label {
+    display: block;
+    margin-bottom: 6px;
+    color: #ccc;
+    font-size: 0.9rem;
+    font-weight: 500;
+}
+
+.form-group input,
+.form-group select {
+    width: 100%;
+    padding: 12px 15px;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: 10px;
+    background: rgba(0, 0, 0, 0.3);
+    color: #fff;
+    font-size: 1rem;
+    transition: all 0.3s ease;
+}
+
+.form-group input:focus,
+.form-group select:focus {
+    outline: none;
+    border-color: #ffd700;
+    box-shadow: 0 0 15px rgba(255, 215, 0, 0.2);
+}
+
+.form-group input[readonly] {
+    background: rgba(0, 0, 0, 0.5);
+    color: #888;
+}
+
+.form-row {
+    display: flex;
+    gap: 15px;
+}
+
+.form-group.half {
+    flex: 1;
+}
+
+.place-input-wrapper {
+    display: flex;
+    gap: 10px;
+}
+
+.place-input-wrapper input {
+    flex: 1;
+}
+
+.btn-search {
+    padding: 12px 15px;
+    background: linear-gradient(135deg, #ffd700, #ff8c00);
+    border: none;
+    border-radius: 10px;
+    cursor: pointer;
+    font-size: 1rem;
+    transition: transform 0.2s;
+}
+
+.btn-search:hover {
+    transform: scale(1.05);
+}
+
+.suggestions {
+    position: absolute;
+    width: calc(100% - 60px);
+    background: #1a1a2e;
+    border: 1px solid rgba(255, 215, 0, 0.3);
+    border-radius: 10px;
+    max-height: 200px;
+    overflow-y: auto;
+    z-index: 100;
+    display: none;
+}
+
+.suggestions.active {
+    display: block;
+}
+
+.suggestion-item {
+    padding: 12px 15px;
+    cursor: pointer;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+    transition: background 0.2s;
+}
+
+.suggestion-item:hover {
+    background: rgba(255, 215, 0, 0.1);
+}
+
+.suggestion-item:last-child {
+    border-bottom: none;
+}
+
+.btn-generate {
+    width: 100%;
+    padding: 15px;
+    background: linear-gradient(135deg, #ffd700, #ff8c00);
+    border: none;
+    border-radius: 12px;
+    color: #000;
+    font-size: 1.1rem;
+    font-weight: bold;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    margin-top: 10px;
+}
+
+.btn-generate:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 10px 30px rgba(255, 215, 0, 0.3);
+}
+
+/* Kundali Section */
+.kundali-section {
+    background: rgba(255, 255, 255, 0.05);
+    border-radius: 20px;
+    padding: 25px;
+    border: 1px solid rgba(255, 215, 0, 0.2);
+    backdrop-filter: blur(10px);
+    display: none;
+}
+
+.kundali-section.active {
+    display: block;
+}
+
+.kundali-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 20px;
+    flex-wrap: wrap;
+    gap: 15px;
+}
+
+.kundali-header h2 {
+    color: #ffd700;
+    font-size: 1.5rem;
+}
+
+.chart-type-toggle {
+    display: flex;
+    gap: 10px;
+}
+
+.toggle-btn {
+    padding: 10px 20px;
+    background: rgba(255, 255, 255, 0.1);
+    border: 1px solid rgba(255, 215, 0, 0.3);
+    border-radius: 8px;
+    color: #fff;
+    cursor: pointer;
+    transition: all 0.3s;
+}
+
+.toggle-btn.active {
+    background: linear-gradient(135deg, #ffd700, #ff8c00);
+    color: #000;
+    font-weight: bold;
+}
+
+.toggle-btn:hover:not(.active) {
+    background: rgba(255, 215, 0, 0.2);
+}
+
+/* Chart Container */
+.chart-container {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    margin: 20px 0;
+    padding: 20px;
+    background: rgba(0, 0, 0, 0.2);
+    border-radius: 15px;
+}
+
+#kundali-chart {
+    max-width: 100%;
+    height: auto;
+}
+
+/* Planet Details Table */
+.planet-details {
+    margin-top: 30px;
+}
+
+.planet-details h3 {
+    color: #ffd700;
+    margin-bottom: 15px;
+}
+
+#planet-table {
+    width: 100%;
+    border-collapse: collapse;
+    background: rgba(0, 0, 0, 0.2);
+    border-radius: 10px;
+    overflow: hidden;
+}
+
+#planet-table th,
+#planet-table td {
+    padding: 12px 15px;
+    text-align: center;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+}
+
+#planet-table th {
+    background: rgba(255, 215, 0, 0.2);
+    color: #ffd700;
+    font-weight: 600;
+    text-transform: uppercase;
+    font-size: 0.85rem;
+}
+
+#planet-table tr:hover {
+    background: rgba(255, 215, 0, 0.05);
+}
+
+#planet-table td:first-child {
+    font-weight: bold;
+    color: #ffd700;
+}
+
+/* Lagna Details */
+.lagna-details {
+    margin-top: 30px;
+}
+
+.lagna-details h3 {
+    color: #ffd700;
+    margin-bottom: 15px;
+}
+
+.summary-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 15px;
+}
+
+.summary-item {
+    background: rgba(0, 0, 0, 0.2);
+    padding: 15px;
+    border-radius: 10px;
+    border-left: 3px solid #ffd700;
+}
+
+.summary-item .label {
+    color: #888;
+    font-size: 0.85rem;
+    margin-bottom: 5px;
+}
+
+.summary-item .value {
+    color: #fff;
+    font-size: 1.1rem;
+    font-weight: 600;
+}
+
+/* Actions */
+.actions {
+    display: flex;
+    gap: 15px;
+    margin-top: 25px;
+    justify-content: center;
+    flex-wrap: wrap;
+}
+
+.btn-print,
+.btn-save {
+    padding: 12px 30px;
+    border: 1px solid #ffd700;
+    border-radius: 10px;
+    background: transparent;
+    color: #ffd700;
+    cursor: pointer;
+    font-size: 1rem;
+    transition: all 0.3s;
+}
+
+.btn-print:hover,
+.btn-save:hover {
+    background: rgba(255, 215, 0, 0.1);
+    transform: translateY(-2px);
+}
+
+/* Legend */
+.legend {
+    margin-top: 30px;
+    background: rgba(255, 255, 255, 0.05);
+    border-radius: 15px;
+    padding: 20px;
+    border: 1px solid rgba(255, 215, 0, 0.2);
+    display: none;
+}
+
+.legend.active {
+    display: block;
+}
+
+.legend h3 {
+    color: #ffd700;
+    margin-bottom: 15px;
+}
+
+.legend-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 10px;
+}
+
+.legend-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 0.9rem;
+}
+
+.symbol {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    font-weight: bold;
+    font-size: 0.75rem;
+}
+
+.symbol.sun { background: #ff6b35; color: #fff; }
+.symbol.moon { background: #c0c0c0; color: #000; }
+.symbol.mars { background: #dc3545; color: #fff; }
+.symbol.mercury { background: #28a745; color: #fff; }
+.symbol.jupiter { background: #ffc107; color: #000; }
+.symbol.venus { background: #e83e8c; color: #fff; }
+.symbol.saturn { background: #6c757d; color: #fff; }
+.symbol.rahu { background: #17a2b8; color: #fff; }
+.symbol.ketu { background: #fd7e14; color: #fff; }
+.symbol.asc { background: #6f42c1; color: #fff; }
+
+/* Loading Overlay */
+.loading-overlay {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: rgba(0, 0, 0, 0.8);
+    display: none;
+    justify-content: center;
+    align-items: center;
+    flex-direction: column;
+    z-index: 1000;
+}
+
+.loading-overlay.active {
+    display: flex;
+}
+
+.spinner {
+    width: 60px;
+    height: 60px;
+    border: 4px solid rgba(255, 215, 0, 0.3);
+    border-top-color: #ffd700;
+    border-radius: 50%;
+    animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+    to { transform: rotate(360deg); }
+}
+
+.loading-overlay p {
+    margin-top: 20px;
+    color: #ffd700;
+    font-size: 1.1rem;
+}
+
+/* Print Styles */
+@media print {
+    body {
+        background: #fff;
+        color: #000;
+    }
+
+    .input-section,
+    .actions,
+    .chart-type-toggle,
+    header p {
+        display: none;
+    }
+
+    .container {
+        max-width: 100%;
+    }
+
+    .main-content {
+        grid-template-columns: 1fr;
+    }
+
+    .kundali-section {
+        background: #fff;
+        border: 2px solid #000;
+    }
+
+    .kundali-header h2 {
+        color: #000;
+    }
+
+    #planet-table th {
+        background: #f0f0f0;
+        color: #000;
+    }
+
+    #planet-table td {
+        color: #000;
+    }
+
+    .summary-item {
+        background: #f9f9f9;
+        border-left-color: #000;
+    }
+
+    .summary-item .value {
+        color: #000;
+    }
+
+    .legend {
+        display: block;
+        background: #fff;
+        border: 1px solid #000;
+    }
+
+    .legend h3 {
+        color: #000;
+    }
+}
+
+/* Scrollbar Styling */
+::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+}
+
+::-webkit-scrollbar-track {
+    background: rgba(0, 0, 0, 0.2);
+}
+
+::-webkit-scrollbar-thumb {
+    background: rgba(255, 215, 0, 0.5);
+    border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+    background: rgba(255, 215, 0, 0.7);
+}
+
+/* Responsive Design */
+@media (max-width: 600px) {
+    header h1 {
+        font-size: 1.8rem;
+    }
+
+    .container {
+        padding: 10px;
+    }
+
+    .input-section,
+    .kundali-section {
+        padding: 15px;
+    }
+
+    .form-row {
+        flex-direction: column;
+        gap: 0;
+    }
+
+    #planet-table {
+        font-size: 0.8rem;
+    }
+
+    #planet-table th,
+    #planet-table td {
+        padding: 8px 5px;
+    }
+
+    .summary-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
+</style>
+    <script >
+	// Vedic Kundali Generator - Main JavaScript
+
+// Constants
+const ZODIAC_SIGNS = [
+    'Aries', 'Taurus', 'Gemini', 'Cancer', 
+    'Leo', 'Virgo', 'Libra', 'Scorpio',
+    'Sagittarius', 'Capricorn', 'Aquarius', 'Pisces'
+];
+
+const ZODIAC_SIGNS_HINDI = [
+    'Mesha', 'Vrishabha', 'Mithuna', 'Karka',
+    'Simha', 'Kanya', 'Tula', 'Vrishchika',
+    'Dhanu', 'Makara', 'Kumbha', 'Meena'
+];
+
+const NAKSHATRAS = [
+    'Ashwini', 'Bharani', 'Krittika', 'Rohini', 'Mrigashira', 'Ardra',
+    'Punarvasu', 'Pushya', 'Ashlesha', 'Magha', 'Purva Phalguni', 'Uttara Phalguni',
+    'Hasta', 'Chitra', 'Swati', 'Vishakha', 'Anuradha', 'Jyeshtha',
+    'Mula', 'Purva Ashadha', 'Uttara Ashadha', 'Shravana', 'Dhanishta', 'Shatabhisha',
+    'Purva Bhadrapada', 'Uttara Bhadrapada', 'Revati'
+];
+
+const PLANETS = [
+    { id: 'sun', name: 'Sun', symbol: 'Su', color: '#ff6b35' },
+    { id: 'moon', name: 'Moon', symbol: 'Mo', color: '#c0c0c0' },
+    { id: 'mars', name: 'Mars', symbol: 'Ma', color: '#dc3545' },
+    { id: 'mercury', name: 'Mercury', symbol: 'Me', color: '#28a745' },
+    { id: 'jupiter', name: 'Jupiter', symbol: 'Ju', color: '#ffc107' },
+    { id: 'venus', name: 'Venus', symbol: 'Ve', color: '#e83e8c' },
+    { id: 'saturn', name: 'Saturn', symbol: 'Sa', color: '#6c757d' },
+    { id: 'rahu', name: 'Rahu', symbol: 'Ra', color: '#17a2b8' },
+    { id: 'ketu', name: 'Ketu', symbol: 'Ke', color: '#fd7e14' }
+];
+
+const AYANAMSA_VALUES = {
+    lahiri: 23.85,
+    raman: 22.46,
+    krishnamurti: 23.73
+};
+
+// Global state
+let currentChartData = null;
+let currentChartType = 'rashi';
+
+// DOM Elements
+const form = document.getElementById('kundali-form');
+const birthplaceInput = document.getElementById('birthplace');
+const searchPlaceBtn = document.getElementById('search-place');
+const suggestionsDiv = document.getElementById('place-suggestions');
+const latitudeInput = document.getElementById('latitude');
+const longitudeInput = document.getElementById('longitude');
+const kundaliSection = document.getElementById('kundali-section');
+const legendSection = document.getElementById('legend');
+const loadingOverlay = document.getElementById('loading');
+const canvas = document.getElementById('kundali-chart');
+const ctx = canvas.getContext('2d');
+
+// Event Listeners
+form.addEventListener('submit', handleFormSubmit);
+searchPlaceBtn.addEventListener('click', searchPlace);
+birthplaceInput.addEventListener('keypress', (e) => {
+    if (e.key === 'Enter') {
+        e.preventDefault();
+        searchPlace();
+    }
+});
+
+document.querySelectorAll('.toggle-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+        document.querySelectorAll('.toggle-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        currentChartType = btn.dataset.chart;
+        if (currentChartData) {
+            drawChart();
+        }
+    });
+});
+
+// Redraw chart when chart style changes
+document.getElementById('chart-style').addEventListener('change', () => {
+    if (currentChartData) {
+        drawChart();
+    }
+});
+
+document.getElementById('save-image').addEventListener('click', saveChartAsImage);
+
+// Close suggestions when clicking outside
+document.addEventListener('click', (e) => {
+    if (!suggestionsDiv.contains(e.target) && e.target !== birthplaceInput) {
+        suggestionsDiv.classList.remove('active');
+    }
+});
+
+// Search place using Geocode API
+async function searchPlace() {
+    const place = birthplaceInput.value.trim();
+    if (!place) return;
+
+    try {
+	var apiKey = "672decda03678415891680qzl9960e5";
+        const response = await fetch("https://geocode.maps.co/search?q="+place+"&api_key="+apiKey);
+        const data = await response.json();
+
+        if (data && data.length > 0) {
+            displaySuggestions(data);
+        } else {
+            suggestionsDiv.innerHTML = '<div class="suggestion-item">No results found</div>';
+            suggestionsDiv.classList.add('active');
+        }
+    } catch (error) {
+        console.error('Geocoding error:', error);
+        suggestionsDiv.innerHTML = '<div class="suggestion-item">Error fetching location. Please try again.</div>';
+        suggestionsDiv.classList.add('active');
+    }
+}
+
+function displaySuggestions(places) {
+    suggestionsDiv.innerHTML = '';
+    
+    places.slice(0, 5).forEach(place => {
+        const div = document.createElement('div');
+        div.className = 'suggestion-item';
+        div.textContent = place.display_name;
+        div.addEventListener('click', () => {
+            birthplaceInput.value = place.display_name.split(',')[0];
+            latitudeInput.value = parseFloat(place.lat).toFixed(4);
+            longitudeInput.value = parseFloat(place.lon).toFixed(4);
+            suggestionsDiv.classList.remove('active');
+            
+            // Auto-detect timezone based on longitude
+            autoDetectTimezone(parseFloat(place.lon));
+        });
+        suggestionsDiv.appendChild(div);
+    });
+    
+    suggestionsDiv.classList.add('active');
+}
+
+function autoDetectTimezone(longitude) {
+    // Approximate timezone based on longitude
+    const tz = Math.round(longitude / 15);
+    const tzSelect = document.getElementById('timezone');
+    
+    // Find closest option
+    for (let option of tzSelect.options) {
+        if (parseFloat(option.value) === tz) {
+            tzSelect.value = option.value;
+            break;
+        }
+    }
+}
+
+// Form submission handler
+async function handleFormSubmit(e) {
+    e.preventDefault();
+    
+    const name = document.getElementById('name').value;
+    const birthdate = document.getElementById('birthdate').value;
+    const birthtime = document.getElementById('birthtime').value;
+    const latitude = parseFloat(latitudeInput.value);
+    const longitude = parseFloat(longitudeInput.value);
+    const timezone = parseFloat(document.getElementById('timezone').value);
+    const chartStyle = document.getElementById('chart-style').value;
+    const ayanamsa = document.getElementById('ayanamsa').value;
+
+    if (!latitude || !longitude) {
+        alert('Please search and select a birth place to get coordinates.');
+        return;
+    }
+
+    // Show loading
+    loadingOverlay.classList.add('active');
+
+    // Calculate planetary positions
+    setTimeout(() => {
+        try {
+            currentChartData = calculateKundali({
+                name,
+                birthdate,
+                birthtime,
+                latitude,
+                longitude,
+                timezone,
+                chartStyle,
+                ayanamsa
+            });
+
+            // Update UI
+            document.getElementById('chart-title').textContent = `Janam Kundali - ${name}`;
+            drawChart();
+            updatePlanetTable();
+            updateSummary();
+
+            // Show kundali section
+            kundaliSection.classList.add('active');
+            legendSection.classList.add('active');
+
+            // Scroll to chart
+            kundaliSection.scrollIntoView({ behavior: 'smooth' });
+        } catch (error) {
+            console.error('Calculation error:', error);
+            alert('Error calculating Kundali. Please check your inputs.');
+        } finally {
+            loadingOverlay.classList.remove('active');
+        }
+    }, 500);
+}
+
+// Calculate Julian Day Number
+function calculateJulianDay(year, month, day, hour) {
+    if (month <= 2) {
+        year -= 1;
+        month += 12;
+    }
+    
+    const A = Math.floor(year / 100);
+    const B = 2 - A + Math.floor(A / 4);
+    
+    return Math.floor(365.25 * (year + 4716)) + 
+           Math.floor(30.6001 * (month + 1)) + 
+           day + hour / 24 + B - 1524.5;
+}
+
+// Calculate planetary positions
+function calculateKundali(data) {
+    const { birthdate, birthtime, latitude, longitude, timezone, ayanamsa } = data;
+    
+    const [year, month, day] = birthdate.split('-').map(Number);
+    const [hours, minutes] = birthtime.split(':').map(Number);
+    
+    // Convert to UT
+    const decimalHours = hours + minutes / 60 - timezone;
+    const JD = calculateJulianDay(year, month, day, decimalHours);
+    
+    // Days since J2000.0
+    const T = (JD - 2451545.0) / 36525;
+    
+    // Get ayanamsa value (precession correction for sidereal zodiac)
+    const ayanamsaValue = AYANAMSA_VALUES[ayanamsa] + (T * 50.29 / 3600);
+    
+    // Calculate planetary longitudes
+    const planets = calculatePlanetaryPositions(T, ayanamsaValue);
+    
+    // Calculate Ascendant (Lagna)
+    const ascendant = calculateAscendant(JD, latitude, longitude, ayanamsaValue);
+    
+    // Calculate houses
+    const houses = calculateHouses(ascendant);
+    
+    // Assign planets to houses
+    planets.forEach(planet => {
+        planet.house = getHouse(planet.longitude, houses);
+        planet.sign = Math.floor(planet.longitude / 30);
+        planet.degree = planet.longitude % 30;
+        planet.nakshatra = getNakshatra(planet.longitude);
+        planet.pada = getPada(planet.longitude);
+    });
+
+    // Calculate Navamsa positions
+    const navamsaPlanets = planets.map(p => ({
+        ...p,
+        navamsaSign: calculateNavamsa(p.longitude),
+        navamsaLongitude: (p.longitude * 9) % 360
+    }));
+    
+    return {
+        ...data,
+        julianDay: JD,
+        ayanamsaValue,
+        ascendant: {
+            longitude: ascendant,
+            sign: Math.floor(ascendant / 30),
+            degree: ascendant % 30,
+            nakshatra: getNakshatra(ascendant),
+            pada: getPada(ascendant)
+        },
+        houses,
+        planets: navamsaPlanets,
+        moonSign: planets.find(p => p.id === 'moon').sign,
+        sunSign: planets.find(p => p.id === 'sun').sign
+    };
+}
+
+function calculatePlanetaryPositions(T, ayanamsa) {
+    const planets = [];
+    
+    // Sun
+    const sunMeanLong = (280.46646 + 36000.76983 * T) % 360;
+    const sunMeanAnom = (357.52911 + 35999.05029 * T) % 360;
+    const sunEqCenter = (1.914602 - 0.004817 * T) * Math.sin(toRad(sunMeanAnom)) +
+                        0.019993 * Math.sin(toRad(2 * sunMeanAnom));
+    let sunLong = (sunMeanLong + sunEqCenter - ayanamsa + 360) % 360;
+    planets.push({ ...PLANETS[0], longitude: sunLong });
+    
+    // Moon
+    const moonMeanLong = (218.3165 + 481267.8813 * T) % 360;
+    const moonMeanAnom = (134.9634 + 477198.8675 * T) % 360;
+    const moonEqCenter = 6.2886 * Math.sin(toRad(moonMeanAnom)) +
+                         1.274 * Math.sin(toRad(2 * moonMeanLong - moonMeanAnom));
+    let moonLong = (moonMeanLong + moonEqCenter - ayanamsa + 360) % 360;
+    planets.push({ ...PLANETS[1], longitude: moonLong });
+    
+    // Mars
+    const marsMeanLong = (355.45332 + 19140.30268 * T) % 360;
+    const marsMeanAnom = (319.51913 + 19139.85475 * T) % 360;
+    const marsEqCenter = 10.6912 * Math.sin(toRad(marsMeanAnom)) +
+                         0.6228 * Math.sin(toRad(2 * marsMeanAnom));
+    let marsLong = (marsMeanLong + marsEqCenter - ayanamsa + 360) % 360;
+    planets.push({ ...PLANETS[2], longitude: marsLong });
+    
+    // Mercury
+    const mercMeanLong = (252.2509 + 149472.6746 * T) % 360;
+    const mercMeanAnom = (174.7948 + 149472.5153 * T) % 360;
+    const mercEqCenter = 23.4400 * Math.sin(toRad(mercMeanAnom)) +
+                         2.9818 * Math.sin(toRad(2 * mercMeanAnom));
+    let mercLong = (mercMeanLong + mercEqCenter - ayanamsa + 360) % 360;
+    planets.push({ ...PLANETS[3], longitude: mercLong });
+    
+    // Jupiter
+    const jupMeanLong = (34.35484 + 3034.90567 * T) % 360;
+    const jupMeanAnom = (20.02032 + 3034.69202 * T) % 360;
+    const jupEqCenter = 5.5549 * Math.sin(toRad(jupMeanAnom)) +
+                        0.1683 * Math.sin(toRad(2 * jupMeanAnom));
+    let jupLong = (jupMeanLong + jupEqCenter - ayanamsa + 360) % 360;
+    planets.push({ ...PLANETS[4], longitude: jupLong });
+    
+    // Venus
+    const venMeanLong = (181.97973 + 58517.81539 * T) % 360;
+    const venMeanAnom = (50.41663 + 58517.80387 * T) % 360;
+    const venEqCenter = 0.7758 * Math.sin(toRad(venMeanAnom)) +
+                        0.0033 * Math.sin(toRad(2 * venMeanAnom));
+    let venLong = (venMeanLong + venEqCenter - ayanamsa + 360) % 360;
+    planets.push({ ...PLANETS[5], longitude: venLong });
+    
+    // Saturn
+    const satMeanLong = (50.07744 + 1222.11379 * T) % 360;
+    const satMeanAnom = (317.02120 + 1222.11494 * T) % 360;
+    const satEqCenter = 6.3585 * Math.sin(toRad(satMeanAnom)) +
+                        0.2204 * Math.sin(toRad(2 * satMeanAnom));
+    let satLong = (satMeanLong + satEqCenter - ayanamsa + 360) % 360;
+    planets.push({ ...PLANETS[6], longitude: satLong });
+    
+    // Rahu (Mean Node)
+    let rahuLong = (125.04452 - 1934.13618 * T - ayanamsa + 360) % 360;
+    planets.push({ ...PLANETS[7], longitude: rahuLong });
+    
+    // Ketu (opposite Rahu)
+    let ketuLong = (rahuLong + 180) % 360;
+    planets.push({ ...PLANETS[8], longitude: ketuLong });
+    
+    return planets;
+}
+
+function calculateAscendant(JD, latitude, longitude, ayanamsa) {
+    // Calculate Local Sidereal Time
+    const T = (JD - 2451545.0) / 36525;
+    const theta0 = 280.46061837 + 360.98564736629 * (JD - 2451545.0) +
+                   0.000387933 * T * T;
+    const LST = (theta0 + longitude + 360) % 360;
+    
+    // Calculate Ascendant
+    const eps = 23.439291 - 0.0130042 * T; // Obliquity of ecliptic
+    
+    const latRad = toRad(latitude);
+    const epsRad = toRad(eps);
+    const lstRad = toRad(LST);
+    
+    let ascRad = Math.atan2(
+        Math.cos(lstRad),
+        -(Math.sin(lstRad) * Math.cos(epsRad) + Math.tan(latRad) * Math.sin(epsRad))
+    );
+    
+    let asc = (toDeg(ascRad) + 360) % 360;
+    
+    // Apply ayanamsa for sidereal ascendant
+    asc = (asc - ayanamsa + 360) % 360;
+    
+    return asc;
+}
+
+function calculateHouses(ascendant) {
+    // Equal house system (30 degrees each)
+    const houses = [];
+    for (let i = 0; i < 12; i++) {
+        houses.push((ascendant + i * 30) % 360);
+    }
+    return houses;
+}
+
+function getHouse(longitude, houses) {
+    for (let i = 0; i < 12; i++) {
+        const start = houses[i];
+        const end = houses[(i + 1) % 12];
+        
+        if (end > start) {
+            if (longitude >= start && longitude < end) return i + 1;
+        } else {
+            if (longitude >= start || longitude < end) return i + 1;
+        }
+    }
+    return 1;
+}
+
+function getNakshatra(longitude) {
+    const nakshatraIndex = Math.floor((longitude % 360) / (360 / 27));
+    return NAKSHATRAS[nakshatraIndex];
+}
+
+function getPada(longitude) {
+    const nakshatraDegree = (longitude % 360) % (360 / 27);
+    return Math.floor(nakshatraDegree / (360 / 27 / 4)) + 1;
+}
+
+function calculateNavamsa(longitude) {
+    return Math.floor((longitude * 9) / 30) % 12;
+}
+
+function toRad(deg) {
+    return deg * Math.PI / 180;
+}
+
+function toDeg(rad) {
+    return rad * 180 / Math.PI;
+}
+
+// Draw the Kundali chart
+function drawChart() {
+    const chartStyle = document.getElementById('chart-style').value;
+    
+    // Clear canvas
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    
+    if (chartStyle === 'north') {
+        drawNorthIndianChart();
+    } else {
+        drawSouthIndianChart();
+    }
+}
+
+function drawNorthIndianChart() {
+    const size = 480;
+    const offset = 10;
+    const center = size / 2 + offset;
+    const half = size / 2;
+    
+    ctx.strokeStyle = '#ffd700';
+    ctx.lineWidth = 2;
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.3)';
+    
+    // Draw outer square
+    ctx.fillRect(offset, offset, size, size);
+    ctx.strokeRect(offset, offset, size, size);
+    
+    // Key vertices
+    const TL = { x: offset, y: offset };                    // Top-left corner
+    const TR = { x: offset + size, y: offset };             // Top-right corner
+    const BL = { x: offset, y: offset + size };             // Bottom-left corner
+    const BR = { x: offset + size, y: offset + size };      // Bottom-right corner
+    const MT = { x: center, y: offset };                    // Mid-top
+    const MB = { x: center, y: offset + size };             // Mid-bottom
+    const ML = { x: offset, y: center };                    // Mid-left
+    const MR = { x: offset + size, y: center };             // Mid-right
+    const CC = { x: center, y: center };                    // Center
+    
+    // Draw diamond (inner rhombus)
+    ctx.beginPath();
+    ctx.moveTo(MT.x, MT.y);
+    ctx.lineTo(MR.x, MR.y);
+    ctx.lineTo(MB.x, MB.y);
+    ctx.lineTo(ML.x, ML.y);
+    ctx.closePath();
+    ctx.stroke();
+    
+    // Draw diagonal lines from corners to center
+    ctx.beginPath();
+    ctx.moveTo(TL.x, TL.y);
+    ctx.lineTo(CC.x, CC.y);
+    ctx.moveTo(TR.x, TR.y);
+    ctx.lineTo(CC.x, CC.y);
+    ctx.moveTo(BL.x, BL.y);
+    ctx.lineTo(CC.x, CC.y);
+    ctx.moveTo(BR.x, BR.y);
+    ctx.lineTo(CC.x, CC.y);
+    ctx.stroke();
+    
+    // Calculate midpoints for house centroids
+    const midMT_CC = { x: (MT.x + CC.x) / 2, y: (MT.y + CC.y) / 2 };
+    const midMB_CC = { x: (MB.x + CC.x) / 2, y: (MB.y + CC.y) / 2 };
+    const midML_CC = { x: (ML.x + CC.x) / 2, y: (ML.y + CC.y) / 2 };
+    const midMR_CC = { x: (MR.x + CC.x) / 2, y: (MR.y + CC.y) / 2 };
+    
+    // North Indian Chart - Houses go ANTI-CLOCKWISE from House 1 (top diamond)
+    // House layout:
+    //     ┌─────┬─────┬─────┐
+    //     │  2  │  1  │ 12  │  (corners are 2, 12, and top diamond is 1)
+    //     ├─────┼─────┼─────┤
+    //     │  3  │     │ 11  │
+    //     ├─────┼─────┼─────┤
+    //     │  4  │     │ 10  │
+    //     ├─────┼─────┼─────┤
+    //     │  5  │  6  │  9  │  (corners are 5, 9, and bottom diamonds are 6, 7, 8)
+    //     └─────┴──┬──┴─────┘
+    //              │7/8│
+    
+    // Accurate centroids for each of the 12 houses
+    // Each house is a triangle - centroid is average of 3 vertices
+    
+    const northHouseCoords = [
+        // House 1: Top diamond triangle (MT, midMT_ML, midMT_MR) - simplified as top center
+        { 
+            x: center, 
+            y: offset + half * 0.33,
+            numX: center,
+            numY: offset + 20
+        },
+        // House 2: Top-left corner triangle (TL, MT, ML midpoint toward center)
+        { 
+            x: offset + half * 0.33, 
+            y: offset + half * 0.33,
+            numX: offset + 18,
+            numY: offset + 18
+        },
+        // House 3: Left-top triangle
+        { 
+            x: offset + half * 0.33, 
+            y: center,
+            numX: offset + 18,
+            numY: center
+        },
+        // House 4: Bottom-left corner triangle
+        { 
+            x: offset + half * 0.33, 
+            y: offset + size - half * 0.33,
+            numX: offset + 18,
+            numY: offset + size - 18
+        },
+        // House 5: Bottom-left diamond
+        { 
+            x: center - half * 0.33, 
+            y: offset + size - half * 0.33,
+            numX: center - half * 0.33,
+            numY: offset + size - 20
+        },
+        // House 6: Bottom center diamond
+        { 
+            x: center, 
+            y: offset + size - half * 0.33,
+            numX: center,
+            numY: offset + size - 20
+        },
+        // House 7: Bottom-right diamond
+        { 
+            x: center + half * 0.33, 
+            y: offset + size - half * 0.33,
+            numX: center + half * 0.33,
+            numY: offset + size - 20
+        },
+        // House 8: Bottom-right corner triangle
+        { 
+            x: offset + size - half * 0.33, 
+            y: offset + size - half * 0.33,
+            numX: offset + size - 18,
+            numY: offset + size - 18
+        },
+        // House 9: Right-bottom triangle
+        { 
+            x: offset + size - half * 0.33, 
+            y: center,
+            numX: offset + size - 18,
+            numY: center
+        },
+        // House 10: Top-right corner triangle
+        { 
+            x: offset + size - half * 0.33, 
+            y: offset + half * 0.33,
+            numX: offset + size - 18,
+            numY: offset + 18
+        },
+        // House 11: Top-right diamond
+        { 
+            x: center + half * 0.33, 
+            y: offset + half * 0.33,
+            numX: center + half * 0.33,
+            numY: offset + 20
+        },
+        // House 12: Top-left diamond
+        { 
+            x: center - half * 0.33, 
+            y: offset + half * 0.33,
+            numX: center - half * 0.33,
+            numY: offset + 20
+        },
+    ];
+    
+    // Inner center houses (4 triangles in the center diamond)
+    // These need special positioning - they're inside the central rhombus
+    // House 3 inner, House 6 inner, House 9 inner, House 12 inner go toward center
+    
+    // Actually for North Indian, the 4 inner triangular sections are:
+    // Top-inner (between house 1,12,11): around center-top
+    // Left-inner (between house 2,3,4): around center-left  
+    // Bottom-inner (between house 5,6,7): around center-bottom
+    // Right-inner (between house 8,9,10): around center-right
+    
+    // Adjust positions for the 4 "side" houses that border the center
+    northHouseCoords[2].x = offset + half * 0.4;  // House 3 - left side
+    northHouseCoords[5].y = offset + size - half * 0.4;  // House 6 - already at bottom center, adjust slightly
+    northHouseCoords[8].x = offset + size - half * 0.4;  // House 9 - right side
+    
+    // Get planets by house
+    const planetsByHouse = getPlanetsByHouse();
+    const ascSign = currentChartData.ascendant.sign;
+    
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    
+    for (let i = 0; i < 12; i++) {
+        const pos = northHouseCoords[i];
+        const signIndex = (ascSign + i) % 12;
+        
+        // Draw sign number
+        ctx.fillStyle = '#ffd700';
+        ctx.font = 'bold 13px Arial';
+        ctx.fillText((signIndex + 1).toString(), pos.numX, pos.numY);
+        
+        // Draw planets
+        const housePlanets = currentChartType === 'rashi' 
+            ? planetsByHouse[i + 1] || []
+            : getNavamsaPlanetsByHouse()[i + 1] || [];
+        
+        if (housePlanets.length > 0) {
+            ctx.font = 'bold 12px Arial';
+            
+            // Arrange planets in a grid pattern
+            const maxPerRow = 3;
+            const totalRows = Math.ceil(housePlanets.length / maxPerRow);
+            
+            housePlanets.forEach((planet, idx) => {
+                ctx.fillStyle = planet.color;
+                const row = Math.floor(idx / maxPerRow);
+                const col = idx % maxPerRow;
+                const planetsInThisRow = Math.min(maxPerRow, housePlanets.length - row * maxPerRow);
+                
+                const px = pos.x + (col - (planetsInThisRow - 1) / 2) * 24;
+                const py = pos.y + (row - (totalRows - 1) / 2) * 16;
+                ctx.fillText(planet.symbol, px, py);
+            });
+        }
+    }
+    
+    // Draw Ascendant marker
+    ctx.fillStyle = '#6f42c1';
+    ctx.font = 'bold 12px Arial';
+    ctx.fillText('As', center, offset + half * 0.15);
+}
+
+function drawSouthIndianChart() {
+    const size = 480;
+    const offset = 10;
+    const cellSize = size / 4;
+    
+    ctx.strokeStyle = '#ffd700';
+    ctx.lineWidth = 2;
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.3)';
+    
+    // Draw outer rectangle
+    ctx.fillRect(offset, offset, size, size);
+    ctx.strokeRect(offset, offset, size, size);
+    
+    // Draw grid lines (4x4 grid)
+    for (let i = 1; i < 4; i++) {
+        // Vertical lines
+        ctx.beginPath();
+        ctx.moveTo(offset + i * cellSize, offset);
+        ctx.lineTo(offset + i * cellSize, offset + size);
+        ctx.stroke();
+        
+        // Horizontal lines
+        ctx.beginPath();
+        ctx.moveTo(offset, offset + i * cellSize);
+        ctx.lineTo(offset + size, offset + i * cellSize);
+        ctx.stroke();
+    }
+    
+    // Draw diagonal lines in center 2x2 area
+    ctx.beginPath();
+    ctx.moveTo(offset + cellSize, offset + cellSize);
+    ctx.lineTo(offset + 3 * cellSize, offset + 3 * cellSize);
+    ctx.moveTo(offset + 3 * cellSize, offset + cellSize);
+    ctx.lineTo(offset + cellSize, offset + 3 * cellSize);
+    ctx.stroke();
+    
+    // South Indian fixed sign positions (Signs are FIXED, Pisces at top-left)
+    // Signs go clockwise from Pisces
+    // Layout (0-indexed signs):
+    //  11(Pi) |  0(Ar) |  1(Ta) |  2(Ge)
+    //  10(Aq) |   X    |   X    |  3(Ca)
+    //   9(Cp) |   X    |   X    |  4(Le)
+    //   8(Sg) |  7(Sc) |  6(Li) |  5(Vi)
+    
+    const signPositions = [
+        { row: 0, col: 1 },  // Aries (0) - Mesha
+        { row: 0, col: 2 },  // Taurus (1) - Vrishabha
+        { row: 0, col: 3 },  // Gemini (2) - Mithuna
+        { row: 1, col: 3 },  // Cancer (3) - Karka
+        { row: 2, col: 3 },  // Leo (4) - Simha
+        { row: 3, col: 3 },  // Virgo (5) - Kanya
+        { row: 3, col: 2 },  // Libra (6) - Tula
+        { row: 3, col: 1 },  // Scorpio (7) - Vrishchika
+        { row: 3, col: 0 },  // Sagittarius (8) - Dhanu
+        { row: 2, col: 0 },  // Capricorn (9) - Makara
+        { row: 1, col: 0 },  // Aquarius (10) - Kumbha
+        { row: 0, col: 0 },  // Pisces (11) - Meena
+    ];
+    
+    const planetsBySign = getPlanetsBySign();
+    const ascSign = currentChartData.ascendant.sign;
+    
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    
+    for (let i = 0; i < 12; i++) {
+        const pos = signPositions[i];
+        const cellX = offset + pos.col * cellSize;
+        const cellY = offset + pos.row * cellSize;
+        const centerX = cellX + cellSize / 2;
+        
+        // Draw sign name at top-left corner of cell
+        ctx.fillStyle = '#ffd700';
+        ctx.font = 'bold 10px Arial';
+        ctx.textAlign = 'left';
+        ctx.fillText(ZODIAC_SIGNS_HINDI[i], cellX + 5, cellY + 14);
+        
+        // Draw sign number at top-right corner
+        ctx.textAlign = 'right';
+        ctx.fillText((i + 1).toString(), cellX + cellSize - 5, cellY + 14);
+        
+        ctx.textAlign = 'center';
+        
+        // Draw Lagna marker if this is ascendant sign
+        if (i === ascSign) {
+            ctx.fillStyle = '#6f42c1';
+            ctx.font = 'bold 11px Arial';
+            ctx.fillText('As ▲', centerX, cellY + 28);
+        }
+        
+        // Draw planets in the cell
+        const signPlanets = currentChartType === 'rashi'
+            ? planetsBySign[i] || []
+            : getNavamsaPlanetsBySign()[i] || [];
+        
+        if (signPlanets.length > 0) {
+            ctx.font = 'bold 12px Arial';
+            
+            // Start position for planets
+            const startY = (i === ascSign) ? cellY + 45 : cellY + 35;
+            const maxPerRow = 3;
+            const totalRows = Math.ceil(signPlanets.length / maxPerRow);
+            
+            signPlanets.forEach((planet, idx) => {
+                ctx.fillStyle = planet.color;
+                const row = Math.floor(idx / maxPerRow);
+                const col = idx % maxPerRow;
+                const planetsInThisRow = Math.min(maxPerRow, signPlanets.length - row * maxPerRow);
+                
+                const px = centerX + (col - (planetsInThisRow - 1) / 2) * 26;
+                const py = startY + row * 16;
+                ctx.fillText(planet.symbol, px, py);
+            });
+        }
+    }
+    
+    // Draw title in center
+    ctx.fillStyle = 'rgba(255, 215, 0, 0.95)';
+    ctx.font = 'bold 16px Arial';
+    ctx.textAlign = 'center';
+    ctx.fillText(currentChartType === 'rashi' ? 'RASHI' : 'NAVAMSA', offset + size/2, offset + size/2 - 10);
+    ctx.font = 'bold 12px Arial';
+    ctx.fillText('CHART', offset + size/2, offset + size/2 + 10);
+}
+
+function getPlanetsByHouse() {
+    const result = {};
+    
+    if (!currentChartData) return result;
+    
+    currentChartData.planets.forEach(planet => {
+        if (!result[planet.house]) {
+            result[planet.house] = [];
+        }
+        result[planet.house].push(planet);
+    });
+    
+    return result;
+}
+
+function getPlanetsBySign() {
+    const result = {};
+    
+    if (!currentChartData) return result;
+    
+    currentChartData.planets.forEach(planet => {
+        if (!result[planet.sign]) {
+            result[planet.sign] = [];
+        }
+        result[planet.sign].push(planet);
+    });
+    
+    return result;
+}
+
+function getNavamsaPlanetsByHouse() {
+    const result = {};
+    const ascNavamsa = calculateNavamsa(currentChartData.ascendant.longitude);
+    
+    currentChartData.planets.forEach(planet => {
+        const house = ((planet.navamsaSign - ascNavamsa + 12) % 12) + 1;
+        if (!result[house]) {
+            result[house] = [];
+        }
+        result[house].push(planet);
+    });
+    
+    return result;
+}
+
+function formatDate(dateStr) {
+    const date = new Date(dateStr);
+    return date.toLocaleDateString('en-IN', {
+        day: 'numeric',
+        month: 'long',
+        year: 'numeric'
+    });
+}
+
+function saveChartAsImage() {
+    const link = document.createElement('a');
+    link.download = `kundali-${currentChartData.name.replace(/\s+/g, '-')}.png`;
+    link.href = canvas.toDataURL('image/png');
+    link.click();
+}
+
+// Initialize with current date
+document.addEventListener('DOMContentLoaded', () => {
+    const today = new Date();
+    document.getElementById('birthdate').valueAsDate = today;
+    
+    const hours = today.getHours().toString().padStart(2, '0');
+    const minutes = today.getMinutes().toString().padStart(2, '0');
+    document.getElementById('birthtime').value = `${hours}:${minutes}`;
+});
+
+function getNavamsaPlanetsBySign() {
+    const result = {};
+    
+    currentChartData.planets.forEach(planet => {
+        if (!result[planet.navamsaSign]) {
+            result[planet.navamsaSign] = [];
+        }
+        result[planet.navamsaSign].push(planet);
+    });
+    
+    return result;
+}
+
+function updatePlanetTable() {
+    const tbody = document.querySelector('#planet-table tbody');
+    tbody.innerHTML = '';
+    
+    // Add Ascendant first
+    const ascRow = document.createElement('tr');
+    const asc = currentChartData.ascendant;
+    ascRow.innerHTML = `
+        <td style="color: #6f42c1;">Ascendant (Lagna)</td>
+        <td>${ZODIAC_SIGNS[asc.sign]} (${ZODIAC_SIGNS_HINDI[asc.sign]})</td>
+        <td>${asc.degree.toFixed(2)}°</td>
+        <td>${asc.nakshatra}</td>
+        <td>${asc.pada}</td>
+        <td>1</td>
+    `;
+    tbody.appendChild(ascRow);
+    
+    // Add planets
+    currentChartData.planets.forEach(planet => {
+        const row = document.createElement('tr');
+        row.innerHTML = `
+            <td style="color: ${planet.color};">${planet.name} (${planet.symbol})</td>
+            <td>${ZODIAC_SIGNS[planet.sign]} (${ZODIAC_SIGNS_HINDI[planet.sign]})</td>
+            <td>${planet.degree.toFixed(2)}°</td>
+            <td>${planet.nakshatra}</td>
+            <td>${planet.pada}</td>
+            <td>${planet.house}</td>
+        `;
+        tbody.appendChild(row);
+    });
+ } 
+
+function updateSummary() 
+{
+    const grid = document.getElementById('summary-grid');
+    const data = currentChartData;
+    const moon = data.planets.find(p => p.id === 'moon');
+    const sun = data.planets.find(p => p.id === 'sun');
+    
+    grid.innerHTML = '
+        <div class="summary-item">
+            <div class="label">Name</div>
+            <div class="value">${data.name}</div>
+        </div>
+        <div class="summary-item">
+            <div class="label">Date of Birth</div>
+            <div class="value">${formatDate(data.birthdate)}</div>
+        </div>
+        <div class="summary-item">
+            <div class="label">Time of Birth</div>
+            <div class="value">${data.birthtime}</div>
+        </div>
+        <div class="summary-item">
+            <div class="label">Place of Birth</div>
+            <div class="value">${data.birthplace || 'N/A'}</div>
+        </div>
+        <div class="summary-item">
+            <div class="label">Lagna (Ascendant)</div>
+            <div class="value">${ZODIAC_SIGNS[data.ascendant.sign]} (${ZODIAC_SIGNS_HINDI[data.ascendant.sign]})</div>
+        </div>
+        <div class="summary-item">
+            <div class="label">Moon Sign (Rashi)</div>
+            <div class="value">${ZODIAC_SIGNS[moon.sign]} (${ZODIAC_SIGNS_HINDI[moon.sign]})</div>
+        </div>
+        <div class="summary-item">
+            <div class="label">Sun Sign</div>
+            <div class="value">${ZODIAC_SIGNS[sun.sign]} (${ZODIAC_SIGNS_HINDI[sun.sign]})</div>
+        </div>
+        <div class="summary-item">
+            <div class="label">Nakshatra</div>
+            <div class="value">${moon.nakshatra} (Pada ${moon.pada})</div>
+        </div>
+        <div class="summary-item">
+            <div class="label">Ayanamsa</div>
+            <div class="value">${data.ayanamsa.charAt(0).toUpperCase() + data.ayanamsa.slice(1)} (${data.ayanamsaValue.toFixed(4)}°)</div>
+        </div>
+        <div class="summary-item">
+            <div class="label">Coordinates</div>
+            <div class="value">${data.latitude.toFixed(4)}°N, ${data.longitude.toFixed(4)}°E</div>
+        </div>
+    ';
+}
+
+
+
+
+	
+	</script>
+</body>
+</html>

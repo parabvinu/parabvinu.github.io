@@ -1,0 +1,757 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Zoom.Earth Inspired Weather & Satellite Explorer</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        darkbg: '#0a0d14',
+                        cardbg: 'rgba(15, 23, 42, 0.75)',
+                        accent: '#3b82f6',
+                        accentglow: '#60a5fa'
+                    }
+                }
+            }
+        }
+    </script>
+    <!-- FontAwesome for UI Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #0a0d14;
+            color: #f8fafc;
+            overflow: hidden;
+            user-select: none;
+        }
+        .glass-panel {
+            background: rgba(15, 23, 42, 0.75);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+        }
+        .glass-btn {
+            background: rgba(30, 41, 59, 0.6);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            transition: all 0.2s ease;
+        }
+        .glass-btn:hover {
+            background: rgba(51, 65, 85, 0.8);
+            border-color: rgba(255, 255, 255, 0.2);
+        }
+        /* Custom scrollbar */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: rgba(15, 23, 42, 0.5);
+        }
+        ::-webkit-scrollbar-thumb {
+            background: rgba(51, 65, 85, 0.8);
+            border-radius: 3px;
+        }
+        /* Tooltip animation */
+        .tooltip {
+            visibility: hidden;
+            opacity: 0;
+            transition: opacity 0.2s ease;
+        }
+        .has-tooltip:hover .tooltip {
+            visibility: visible;
+            opacity: 1;
+        }
+        /* Pulsing live badge */
+        @keyframes pulse-live {
+            0%, 100% { opacity: 1; transform: scale(1); }
+            50% { opacity: 0.4; transform: scale(1.1); }
+        }
+        .animate-live {
+            animation: pulse-live 2s infinite ease-in-out;
+        }
+    </style>
+</head>
+<body class="w-screen h-screen flex flex-col relative overflow-hidden">
+
+    <!-- Interactive Satellite & Weather Map Canvas -->
+    <div class="absolute inset-0 z-0 cursor-grab active:cursor-grabbing" id="canvas-container">
+        <canvas id="earthCanvas" class="w-full h-full block"></canvas>
+    </div>
+
+    <!-- Top Bar: Branding, Search, Layer Selectors -->
+    <header class="relative z-20 flex flex-wrap items-center justify-between p-4 gap-3 pointer-events-none">
+        <!-- Logo / Title -->
+        <div class="glass-panel px-4 py-2.5 rounded-2xl flex items-center space-x-3 pointer-events-auto shadow-2xl">
+            <div class="w-9 h-9 rounded-xl bg-gradient-to-tr from-blue-600 to-cyan-400 flex items-center justify-center shadow-lg shadow-blue-500/30 text-white font-bold text-lg">
+                <i class="fa-solid fa-earth-americas"></i>
+            </div>
+            <div>
+                <h1 class="font-bold text-base tracking-wide text-white leading-tight">ZoomEarth <span class="text-xs px-1.5 py-0.5 bg-blue-500/20 text-blue-400 rounded border border-blue-500/30 font-medium">LIVE</span></h1>
+                <p class="text-[11px] text-slate-400">Global Satellite & Weather Explorer</p>
+            </div>
+        </div>
+
+        <!-- Search Bar with Live API Autocomplete -->
+        <div class="relative pointer-events-auto w-full sm:w-80">
+            <div class="glass-panel flex items-center px-3.5 py-2.5 rounded-2xl shadow-xl transition-all focus-within:ring-2 focus-within:ring-blue-500/50">
+                <i class="fa-solid fa-magnifying-glass text-slate-400 mr-2.5"></i>
+                <input type="text" id="locationSearch" placeholder="Search cities (e.g. Tokyo, New York)..." 
+                       class="bg-transparent border-none outline-none text-sm text-white placeholder-slate-400 w-full">
+                <button id="clearSearch" class="text-slate-400 hover:text-white hidden text-xs px-1.5 py-0.5 rounded">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+            <!-- Search Results Dropdown -->
+            <div id="searchResults" class="absolute top-full left-0 right-0 mt-2 glass-panel rounded-2xl shadow-2xl overflow-hidden hidden z-50 max-h-60 overflow-y-auto"></div>
+        </div>
+
+        <!-- Quick Controls & Theme Toggle -->
+        <div class="flex items-center space-x-2 pointer-events-auto">
+            <button id="btnResetView" class="glass-btn px-3.5 py-2.5 rounded-2xl text-xs font-medium text-slate-200 flex items-center space-x-2 shadow-lg">
+                <i class="fa-solid fa-house-chimney text-blue-400"></i>
+                <span class="hidden md:inline">Reset View</span>
+            </button>
+            <button id="btnInfoToggle" class="glass-btn p-2.5 rounded-2xl text-slate-200 shadow-lg has-tooltip relative">
+                <i class="fa-solid fa-circle-info"></i>
+                <span class="tooltip absolute bottom-full mb-2 left-1/2 -translate-x-1/2 px-2 py-1 bg-slate-900 text-slate-200 text-[10px] rounded whitespace-nowrap border border-slate-700">About & Guide</span>
+            </button>
+        </div>
+    </header>
+
+    <!-- Floating Weather Layers Selector (Right side) -->
+    <div class="absolute right-4 top-24 z-20 flex flex-col space-y-2 pointer-events-auto">
+        <div class="glass-panel p-2 rounded-2xl flex flex-col space-y-1.5 shadow-2xl">
+            <span class="text-[10px] uppercase tracking-wider text-slate-400 px-2 py-1 font-semibold">Layers</span>
+            <button data-layer="clouds" class="layer-btn active-layer flex items-center space-x-2.5 px-3 py-2 rounded-xl text-xs font-medium text-blue-400 bg-blue-500/15 border border-blue-500/30 transition-all">
+                <i class="fa-solid fa-cloud text-sm w-4 text-center"></i>
+                <span class="hidden sm:inline">Clouds</span>
+            </button>
+            <button data-layer="radar" class="layer-btn flex items-center space-x-2.5 px-3 py-2 rounded-xl text-xs font-medium text-slate-300 hover:text-white hover:bg-white/5 transition-all">
+                <i class="fa-solid fa-radar text-sm w-4 text-center"></i>
+                <span class="hidden sm:inline">Radar</span>
+            </button>
+            <button data-layer="wind" class="layer-btn flex items-center space-x-2.5 px-3 py-2 rounded-xl text-xs font-medium text-slate-300 hover:text-white hover:bg-white/5 transition-all">
+                <i class="fa-solid fa-wind text-sm w-4 text-center"></i>
+                <span class="hidden sm:inline">Wind Stream</span>
+            </button>
+            <button data-layer="temp" class="layer-btn flex items-center space-x-2.5 px-3 py-2 rounded-xl text-xs font-medium text-slate-300 hover:text-white hover:bg-white/5 transition-all">
+                <i class="fa-solid fa-temperature-half text-sm w-4 text-center"></i>
+                <span class="hidden sm:inline">Temperature</span>
+            </button>
+        </div>
+    </div>
+
+    <!-- Location Detail Drawer (Left/Bottom Floating Card) -->
+    <div id="infoDrawer" class="absolute left-4 bottom-24 z-20 w-80 max-w-[calc(100vw-2rem)] glass-panel rounded-3xl p-5 shadow-2xl transform transition-all duration-300 translate-y-[120%] opacity-0 pointer-events-auto">
+        <div class="flex items-start justify-between mb-4">
+            <div>
+                <span class="text-[10px] font-bold uppercase tracking-wider text-blue-400 bg-blue-500/20 px-2 py-0.5 rounded-full border border-blue-500/30">Live Location Data</span>
+                <h2 id="drawerCity" class="text-xl font-bold text-white mt-1">Select a City</h2>
+                <p id="drawerCountry" class="text-xs text-slate-400">Global Weather Report</p>
+            </div>
+            <button id="closeDrawer" class="text-slate-400 hover:text-white p-1 rounded-xl glass-btn">
+                <i class="fa-solid fa-xmark text-sm"></i>
+            </button>
+        </div>
+
+        <!-- Weather Stats Grid -->
+        <div class="grid grid-cols-2 gap-3 mb-4">
+            <div class="bg-slate-900/50 p-3 rounded-2xl border border-white/5">
+                <div class="flex items-center space-x-2 text-slate-400 text-xs mb-1">
+                    <i class="fa-solid fa-temperature-high text-amber-400"></i>
+                    <span>Temperature</span>
+                </div>
+                <div id="drawerTemp" class="text-2xl font-bold text-white">--°C</div>
+            </div>
+            <div class="bg-slate-900/50 p-3 rounded-2xl border border-white/5">
+                <div class="flex items-center space-x-2 text-slate-400 text-xs mb-1">
+                    <i class="fa-solid fa-cloud-rain text-blue-400"></i>
+                    <span>Condition</span>
+                </div>
+                <div id="drawerCondition" class="text-sm font-semibold text-white truncate">Loading...</div>
+            </div>
+            <div class="bg-slate-900/50 p-3 rounded-2xl border border-white/5">
+                <div class="flex items-center space-x-2 text-slate-400 text-xs mb-1">
+                    <i class="fa-solid fa-wind text-cyan-400"></i>
+                    <span>Wind Speed</span>
+                </div>
+                <div id="drawerWind" class="text-lg font-bold text-white">-- km/h</div>
+            </div>
+            <div class="bg-slate-900/50 p-3 rounded-2xl border border-white/5">
+                <div class="flex items-center space-x-2 text-slate-400 text-xs mb-1">
+                    <i class="fa-solid fa-droplet text-blue-300"></i>
+                    <span>Humidity</span>
+                </div>
+                <div id="drawerHumidity" class="text-lg font-bold text-white">--%</div>
+            </div>
+        </div>
+
+        <div class="flex items-center justify-between text-[11px] text-slate-400 px-1 pt-2 border-t border-white/10">
+            <span id="drawerCoords">Lat: 0.0, Lon: 0.0</span>
+            <span class="text-blue-400 font-medium flex items-center gap-1">
+                <i class="fa-solid fa-circle text-[6px] animate-live text-green-400"></i> Open-Meteo API
+            </span>
+        </div>
+    </div>
+
+    <!-- Bottom Timeline Bar (Zoom.Earth style) -->
+    <div class="absolute bottom-4 left-4 right-4 sm:left-24 sm:right-24 z-20 pointer-events-auto">
+        <div class="glass-panel p-3.5 sm:px-6 sm:py-3.5 rounded-3xl flex flex-col sm:flex-row items-center justify-between shadow-2xl gap-3">
+            <!-- Playback Controls -->
+            <div class="flex items-center space-x-3 w-full sm:w-auto justify-center">
+                <button id="btnPlayPause" class="w-10 h-10 rounded-2xl bg-blue-600 hover:bg-blue-500 text-white flex items-center justify-center shadow-lg shadow-blue-600/40 transition-all">
+                    <i id="playPauseIcon" class="fa-solid fa-play text-sm"></i>
+                </button>
+                <button id="btnLive" class="px-3 py-2 rounded-xl glass-btn text-xs font-semibold text-blue-400 border border-blue-500/30 bg-blue-500/10 flex items-center space-x-1.5">
+                    <span class="w-2 h-2 rounded-full bg-red-500 animate-live"></span>
+                    <span>LIVE</span>
+                </button>
+            </div>
+
+            <!-- Timeline Slider & Date Indicator -->
+            <div class="flex-1 w-full sm:mx-6 flex flex-col justify-center">
+                <div class="flex justify-between items-center text-xs mb-1.5">
+                    <span id="currentTimeDisplay" class="font-semibold text-white tracking-wide">Today, 12:00 UTC</span>
+                    <span id="speedDisplay" class="text-slate-400 text-[11px]">1x Speed</span>
+                </div>
+                <div class="relative flex items-center">
+                    <input type="range" id="timelineSlider" min="0" max="100" value="100" 
+                           class="w-full h-1.5 bg-slate-700/80 rounded-lg appearance-none cursor-pointer accent-blue-500">
+                </div>
+            </div>
+
+            <!-- Speed & Step Controls -->
+            <div class="flex items-center space-x-2">
+                <button id="btnStepBack" class="glass-btn w-9 h-9 rounded-xl flex items-center justify-center text-slate-300 hover:text-white" title="Step Back">
+                    <i class="fa-solid fa-backward-step text-xs"></i>
+                </button>
+                <button id="btnSpeed" class="glass-btn px-3 py-2 rounded-xl text-xs font-semibold text-slate-300 hover:text-white">
+                    1x
+                </button>
+                <button id="btnStepForward" class="glass-btn w-9 h-9 rounded-xl flex items-center justify-center text-slate-300 hover:text-white" title="Step Forward">
+                    <i class="fa-solid fa-forward-step text-xs"></i>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- About Modal / Help Drawer -->
+    <div id="infoModal" class="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4 hidden">
+        <div class="glass-panel max-w-md w-full p-6 rounded-3xl shadow-2xl relative border border-white/10">
+            <button id="closeModal" class="absolute top-4 right-4 text-slate-400 hover:text-white p-2">
+                <i class="fa-solid fa-xmark text-lg"></i>
+            </button>
+            <div class="flex items-center space-x-3 mb-4">
+                <div class="w-10 h-10 rounded-2xl bg-gradient-to-tr from-blue-600 to-cyan-400 flex items-center justify-center text-white font-bold text-lg shadow-lg">
+                    <i class="fa-solid fa-earth-americas"></i>
+                </div>
+                <div>
+                    <h3 class="text-lg font-bold text-white">Zoom.Earth Explorer</h3>
+                    <p class="text-xs text-slate-400">Interactive Weather & Satellite Map</p>
+                </div>
+            </div>
+            <p class="text-xs text-slate-300 leading-relaxed mb-4">
+                Explore global weather patterns, cloud formations, and real-time city weather data inspired by Zoom.Earth. 
+                Powered by the free <strong class="text-blue-400">Open-Meteo API</strong> and interactive canvas simulation.
+            </p>
+            <div class="space-y-2 mb-6 text-xs text-slate-400">
+                <div class="flex items-center space-x-2"><i class="fa-solid fa-check text-green-400"></i><span>Drag canvas to pan around the globe</span></div>
+                <div class="flex items-center space-x-2"><i class="fa-solid fa-check text-green-400"></i><span>Scroll to zoom in and out smoothly</span></div>
+                <div class="flex items-center space-x-2"><i class="fa-solid fa-check text-green-400"></i><span>Search any city for live meteorological stats</span></div>
+                <div class="flex items-center space-x-2"><i class="fa-solid fa-check text-green-400"></i><span>Toggle cloud, radar, wind and temperature overlays</span></div>
+            </div>
+            <button id="btnGotIt" class="w-full py-3 rounded-2xl bg-blue-600 hover:bg-blue-500 font-semibold text-white text-xs shadow-lg shadow-blue-600/30 transition-all">
+                Start Exploring
+            </button>
+        </div>
+    </div>
+
+    <script>
+        /* -------------------------------------------------------------
+           Global State & Configuration
+        ------------------------------------------------------------- */
+        const state = {
+            zoom: 1.2,
+            offsetX: 0,
+            offsetY: 0,
+            isDragging: false,
+            startX: 0,
+            startY: 0,
+            activeLayer: 'clouds',
+            isPlaying: false,
+            playbackSpeed: 1,
+            timelineValue: 100,
+            playbackTimer: null,
+            selectedLocation: null,
+            cities: [
+                { name: 'Tokyo', country: 'Japan', lat: 35.6762, lon: 139.6503 },
+                { name: 'New York', country: 'United States', lat: 40.7128, lon: -74.0060 },
+                { name: 'London', country: 'United Kingdom', lat: 51.5074, lon: -0.1278 },
+                { name: 'Sydney', country: 'Australia', lat: -33.8688, lon: 151.2093 },
+                { name: 'Paris', country: 'France', lat: 48.8566, lon: 2.3522 },
+                { name: 'Rio de Janeiro', country: 'Brazil', lat: -22.9068, lon: -43.1729 },
+                { name: 'Cairo', country: 'Egypt', lat: 30.0444, lon: 31.2357 },
+                { name: 'Mumbai', country: 'India', lat: 19.0760, lon: 72.8777 },
+                { name: 'Reykjavik', country: 'Iceland', lat: 64.1466, lon: -21.9426 },
+                { name: 'Honolulu', country: 'United States', lat: 21.3069, lon: -157.8583 }
+            ]
+        };
+
+        /* -------------------------------------------------------------
+           Canvas Setup & Animation Loop
+        ------------------------------------------------------------- */
+        const canvas = document.getElementById('earthCanvas');
+        const ctx = canvas.getContext('2d');
+
+        function resizeCanvas() {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+        }
+        window.addEventListener('resize', resizeCanvas);
+        resizeCanvas();
+
+        // Cloud particle generation for realistic moving weather layer
+        const clouds = [];
+        for (let i = 0; i < 40; i++) {
+            clouds.push({
+                x: Math.random() * 3000 - 1000,
+                y: Math.random() * 1500 - 750,
+                radius: Math.random() * 180 + 80,
+                opacity: Math.random() * 0.4 + 0.15,
+                speed: (Math.random() * 0.4 + 0.2)
+            });
+        }
+
+        // Wind stream particle generation
+        const windParticles = [];
+        for (let i = 0; i < 100; i++) {
+            windParticles.push({
+                x: Math.random() * 3000 - 1000,
+                y: Math.random() * 1500 - 750,
+                length: Math.random() * 40 + 20,
+                speed: Math.random() * 2 + 1,
+                opacity: Math.random() * 0.5 + 0.2
+            });
+        }
+
+        function drawEarth() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            ctx.save();
+            // Translate to center and apply zoom & pan
+            ctx.translate(canvas.width / 2 + state.offsetX, canvas.height / 2 + state.offsetY);
+            ctx.scale(state.zoom, state.zoom);
+
+            const earthRadius = Math.min(canvas.width, canvas.height) * 0.38;
+
+            // 1. Outer atmosphere glow
+            const glowGradient = ctx.createRadialGradient(0, 0, earthRadius * 0.95, 0, 0, earthRadius * 1.3);
+            glowGradient.addColorStop(0, 'rgba(59, 130, 246, 0.25)');
+            glowGradient.addColorStop(0.5, 'rgba(30, 144, 255, 0.08)');
+            glowGradient.addColorStop(1, 'transparent');
+            ctx.fillStyle = glowGradient;
+            ctx.beginPath();
+            ctx.arc(0, 0, earthRadius * 1.3, 0, Math.PI * 2);
+            ctx.fill();
+
+            // 2. Earth Base (Deep ocean blue gradient)
+            const earthGradient = ctx.createRadialGradient(-earthRadius * 0.3, -earthRadius * 0.3, earthRadius * 0.1, 0, 0, earthRadius);
+            earthGradient.addColorStop(0, '#1e3a8a');
+            earthGradient.addColorStop(0.7, '#0f172a');
+            earthGradient.addColorStop(1, '#020617');
+            
+            ctx.fillStyle = earthGradient;
+            ctx.beginPath();
+            ctx.arc(0, 0, earthRadius, 0, Math.PI * 2);
+            ctx.fill();
+
+            // 3. Simulated Continents (Smooth stylized landmass shapes)
+            ctx.fillStyle = '#1e293b';
+            ctx.strokeStyle = '#334155';
+            ctx.lineWidth = 1;
+
+            // North America blob
+            ctx.beginPath();
+            ctx.ellipse(-earthRadius * 0.35, -earthRadius * 0.3, earthRadius * 0.28, earthRadius * 0.22, 0.2, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+
+            // South America blob
+            ctx.beginPath();
+            ctx.ellipse(-earthRadius * 0.25, earthRadius * 0.3, earthRadius * 0.18, earthRadius * 0.25, -0.3, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+
+            // Eurasia blob
+            ctx.beginPath();
+            ctx.ellipse(earthRadius * 0.3, -earthRadius * 0.35, earthRadius * 0.4, earthRadius * 0.25, -0.1, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+
+            // Africa blob
+            ctx.beginPath();
+            ctx.ellipse(earthRadius * 0.08, earthRadius * 0.1, earthRadius * 0.22, earthRadius * 0.28, 0.1, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+
+            // Australia blob
+            ctx.beginPath();
+            ctx.ellipse(earthRadius * 0.55, earthRadius * 0.35, earthRadius * 0.14, earthRadius * 0.1, 0.2, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+
+            // 4. Layer Renderings
+            if (state.activeLayer === 'clouds') {
+                // Render swirling clouds
+                clouds.forEach(cloud => {
+                    cloud.x += cloud.speed * (state.isPlaying ? state.playbackSpeed * 1.5 : 0.5);
+                    if (cloud.x > 1200) cloud.x = -1200;
+
+                    const grad = ctx.createRadialGradient(cloud.x, cloud.y, 0, cloud.x, cloud.y, cloud.radius);
+                    grad.addColorStop(0, `rgba(255, 255, 255, ${cloud.opacity})`);
+                    grad.addColorStop(0.6, `rgba(240, 249, 255, ${cloud.opacity * 0.6})`);
+                    grad.addColorStop(1, 'transparent');
+
+                    ctx.fillStyle = grad;
+                    ctx.beginPath();
+                    ctx.arc(cloud.x, cloud.y, cloud.radius, 0, Math.PI * 2);
+                    ctx.fill();
+                });
+            } else if (state.activeLayer === 'radar') {
+                // Render simulated precipitation storm cells
+                ctx.fillStyle = 'rgba(239, 68, 68, 0.35)';
+                ctx.beginPath();
+                ctx.arc(-earthRadius * 0.2, -earthRadius * 0.2, 70, 0, Math.PI * 2);
+                ctx.arc(earthRadius * 0.35, earthRadius * 0.25, 90, 0, Math.PI * 2);
+                ctx.arc(earthRadius * 0.15, -earthRadius * 0.4, 60, 0, Math.PI * 2);
+                ctx.fill();
+                
+                ctx.fillStyle = 'rgba(234, 179, 8, 0.4)';
+                ctx.beginPath();
+                ctx.arc(-earthRadius * 0.22, -earthRadius * 0.18, 40, 0, Math.PI * 2);
+                ctx.arc(earthRadius * 0.33, earthRadius * 0.27, 50, 0, Math.PI * 2);
+                ctx.fill();
+            } else if (state.activeLayer === 'wind') {
+                // Render animated wind stream lines
+                ctx.strokeStyle = 'rgba(56, 189, 248, 0.45)';
+                ctx.lineWidth = 2;
+                windParticles.forEach(p => {
+                    p.x += p.speed * (state.isPlaying ? state.playbackSpeed * 2 : 1);
+                    if (p.x > 1200) p.x = -1200;
+
+                    ctx.beginPath();
+                    ctx.moveTo(p.x, p.y);
+                    ctx.lineTo(p.x + p.length, p.y - 5);
+                    ctx.stroke();
+                });
+            } else if (state.activeLayer === 'temp') {
+                // Render temperature heatmap glows
+                const tempGrad1 = ctx.createRadialGradient(0, earthRadius * 0.1, 10, 0, earthRadius * 0.1, earthRadius * 0.6);
+                tempGrad1.addColorStop(0, 'rgba(239, 68, 68, 0.3)');
+                tempGrad1.addColorStop(1, 'transparent');
+                ctx.fillStyle = tempGrad1;
+                ctx.beginPath();
+                ctx.arc(0, 0, earthRadius, 0, Math.PI * 2);
+                ctx.fill();
+            }
+
+            // 5. Render City Markers on Globe
+            state.cities.forEach(city => {
+                // Simple map projection mapping for demonstration
+                const cx = (city.lon / 180) * (earthRadius * 0.85);
+                const cy = (-city.lat / 90) * (earthRadius * 0.85);
+
+                // Draw marker glow & dot
+                ctx.fillStyle = '#3b82f6';
+                ctx.beginPath();
+                ctx.arc(cx, cy, 5, 0, Math.PI * 2);
+                ctx.fill();
+
+                ctx.fillStyle = 'rgba(59, 130, 246, 0.4)';
+                ctx.beginPath();
+                ctx.arc(cx, cy, 12, 0, Math.PI * 2);
+                ctx.fill();
+
+                // City label
+                ctx.fillStyle = '#f8fafc';
+                ctx.font = '11px Inter, sans-serif';
+                ctx.fillText(city.name, cx + 10, cy + 4);
+            });
+
+            ctx.restore();
+            requestAnimationFrame(drawEarth);
+        }
+
+        requestAnimationFrame(drawEarth);
+
+        /* -------------------------------------------------------------
+           Canvas Drag & Zoom Interaction
+        ------------------------------------------------------------- */
+        canvas.addEventListener('mousedown', (e) => {
+            state.isDragging = true;
+            state.startX = e.clientX - state.offsetX;
+            state.startY = e.clientY - state.offsetY;
+        });
+
+        window.addEventListener('mousemove', (e) => {
+            if (!state.isDragging) return;
+            state.offsetX = e.clientX - state.startX;
+            state.offsetY = e.clientY - state.startY;
+        });
+
+        window.addEventListener('mouseup', () => {
+            state.isDragging = false;
+        });
+
+        // Touch support for mobile devices
+        canvas.addEventListener('touchstart', (e) => {
+            if (e.touches.length === 1) {
+                state.isDragging = true;
+                state.startX = e.touches[0].clientX - state.offsetX;
+                state.startY = e.touches[0].clientY - state.offsetY;
+            }
+        });
+
+        window.addEventListener('touchmove', (e) => {
+            if (!state.isDragging || e.touches.length !== 1) return;
+            state.offsetX = e.touches[0].clientX - state.startX;
+            state.offsetY = e.touches[0].clientY - state.startY;
+        });
+
+        window.addEventListener('touchend', () => {
+            state.isDragging = false;
+        });
+
+        canvas.addEventListener('wheel', (e) => {
+            e.preventDefault();
+            const zoomFactor = 1.1;
+            if (e.deltaY < 0) {
+                state.zoom = Math.min(state.zoom * zoomFactor, 5.0);
+            } else {
+                state.zoom = Math.max(state.zoom / zoomFactor, 0.6);
+            }
+        }, { passive: false });
+
+        /* -------------------------------------------------------------
+           Open-Meteo Weather API Integration & Search
+        ------------------------------------------------------------- */
+        const searchInput = document.getElementById('locationSearch');
+        const searchResults = document.getElementById('searchResults');
+        const clearSearchBtn = document.getElementById('clearSearch');
+        const infoDrawer = document.getElementById('infoDrawer');
+        const closeDrawerBtn = document.getElementById('closeDrawer');
+
+        async function fetchWeatherData(lat, lon, cityName, countryName) {
+            try {
+                const response = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current_weather=true&hourly=relativehumidity_2m`);
+                const data = await response.json();
+                
+                const current = data.current_weather;
+                const humidity = data.hourly ? data.hourly.relativehumidity_2m[0] : 65;
+
+                // Populate Drawer UI
+                document.getElementById('drawerCity').innerText = cityName;
+                document.getElementById('drawerCountry').innerText = countryName;
+                document.getElementById('drawerTemp').innerText = `${current.temperature}°C`;
+                document.getElementById('drawerWind').innerText = `${current.windspeed} km/h`;
+                document.getElementById('drawerHumidity').innerText = `${humidity}%`;
+                document.getElementById('drawerCoords').innerText = `Lat: ${lat.toFixed(2)}, Lon: ${lon.toFixed(2)}`;
+
+                // Translate weathercode to readable condition
+                let conditionText = "Clear Sky";
+                if (current.weathercode > 0 && current.weathercode < 4) conditionText = "Partly Cloudy";
+                else if (current.weathercode >= 50 && current.weathercode <= 67) conditionText = "Rain Showers";
+                else if (current.weathercode >= 71 && current.weathercode <= 77) conditionText = "Snowfall";
+                else if (current.weathercode >= 95) conditionText = "Thunderstorm";
+                
+                document.getElementById('drawerCondition').innerText = conditionText;
+
+                // Show drawer with animation
+                infoDrawer.classList.remove('translate-y-[120%]', 'opacity-0');
+            } catch (err) {
+                console.error('Failed to fetch weather data:', err);
+            }
+        }
+
+        searchInput.addEventListener('input', (e) => {
+            const query = e.target.value.toLowerCase().trim();
+            if (query.length === 0) {
+                searchResults.classList.add('hidden');
+                clearSearchBtn.classList.add('hidden');
+                return;
+            }
+            clearSearchBtn.classList.remove('hidden');
+
+            const matches = state.cities.filter(c => c.name.toLowerCase().includes(query) || c.country.toLowerCase().includes(query));
+            
+            if (matches.length === 0) {
+                searchResults.innerHTML = `<div class="p-3 text-xs text-slate-400">No matching locations found</div>`;
+            } else {
+                searchResults.innerHTML = matches.map(m => `
+                    <div class="search-item px-4 py-3 hover:bg-white/10 cursor-pointer flex items-center justify-between transition-all border-b border-white/5 last:border-none"
+                         data-lat="${m.lat}" data-lon="${m.lon}" data-name="${m.name}" data-country="${m.country}">
+                        <div>
+                            <div class="text-xs font-bold text-white">${m.name}</div>
+                            <div class="text-[10px] text-slate-400">${m.country}</div>
+                        </div>
+                        <i class="fa-solid fa-chevron-right text-xs text-slate-500"></i>
+                    </div>
+                `).join('');
+
+                // Attach click listeners to search items
+                document.querySelectorAll('.search-item').forEach(item => {
+                    item.addEventListener('click', () => {
+                        const lat = parseFloat(item.dataset.lat);
+                        const lon = parseFloat(item.dataset.lon);
+                        const name = item.dataset.name;
+                        const country = item.dataset.country;
+
+                        // Center view on city
+                        state.offsetX = -(lon / 180) * (Math.min(canvas.width, canvas.height) * 0.38 * 0.85);
+                        state.offsetY = (lat / 90) * (Math.min(canvas.width, canvas.height) * 0.38 * 0.85);
+                        state.zoom = 2.0;
+
+                        fetchWeatherData(lat, lon, name, country);
+                        searchResults.classList.add('hidden');
+                        searchInput.value = name;
+                    });
+                });
+            }
+            searchResults.classList.remove('hidden');
+        });
+
+        clearSearchBtn.addEventListener('click', () => {
+            searchInput.value = '';
+            searchResults.classList.add('hidden');
+            clearSearchBtn.classList.add('hidden');
+        });
+
+        closeDrawerBtn.addEventListener('click', () => {
+            infoDrawer.classList.add('translate-y-[120%]', 'opacity-0');
+        });
+
+        /* -------------------------------------------------------------
+           Layer Switcher Logic
+        ------------------------------------------------------------- */
+        document.querySelectorAll('.layer-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                document.querySelectorAll('.layer-btn').forEach(b => {
+                    b.classList.remove('text-blue-400', 'bg-blue-500/15', 'border', 'border-blue-500/30');
+                    b.classList.add('text-slate-300');
+                });
+                btn.classList.remove('text-slate-300');
+                btn.classList.add('text-blue-400', 'bg-blue-500/15', 'border', 'border-blue-500/30');
+                state.activeLayer = btn.dataset.layer;
+            });
+        });
+
+        /* -------------------------------------------------------------
+           Timeline & Playback Controls
+        -------------------------------------------------------------
+        */
+        const playPauseBtn = document.getElementById('btnPlayPause');
+        const playPauseIcon = document.getElementById('playPauseIcon');
+        const timelineSlider = document.getElementById('timelineSlider');
+        const currentTimeDisplay = document.getElementById('currentTimeDisplay');
+        const speedBtn = document.getElementById('btnSpeed');
+        const speedDisplay = document.getElementById('speedDisplay');
+        const btnLive = document.getElementById('btnLive');
+
+        function togglePlayPause() {
+            state.isPlaying = !state.isPlaying;
+            if (state.isPlaying) {
+                playPauseIcon.classList.remove('fa-play');
+                playPauseIcon.classList.add('fa-pause');
+                startPlaybackLoop();
+            } else {
+                playPauseIcon.classList.remove('fa-pause');
+                playPauseIcon.classList.add('fa-play');
+                stopPlaybackLoop();
+            }
+        }
+
+        playPauseBtn.addEventListener('click', togglePlayPause);
+
+        function startPlaybackLoop() {
+            if (state.playbackTimer) clearInterval(state.playbackTimer);
+            state.playbackTimer = setInterval(() => {
+                state.timelineValue += state.playbackSpeed;
+                if (state.timelineValue > 100) state.timelineValue = 0;
+                timelineSlider.value = state.timelineValue;
+                updateTimelineLabel(state.timelineValue);
+            }, 100);
+        }
+
+        function stopPlaybackLoop() {
+            if (state.playbackTimer) clearInterval(state.playbackTimer);
+        }
+
+        timelineSlider.addEventListener('input', (e) => {
+            state.timelineValue = parseInt(e.target.value);
+            updateTimelineLabel(state.timelineValue);
+        });
+
+        function updateTimelineLabel(val) {
+            const hoursOffset = Math.floor((val - 50) / 2);
+            const d = new Date();
+            d.setHours(d.getHours() + hoursOffset);
+            const timeStr = d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+            currentTimeDisplay.innerText = `${val === 100 ? 'Today, Live' : timeStr + ' UTC'}`;
+        }
+
+        const speeds = [1, 2, 4, 8];
+        let speedIdx = 0;
+        speedBtn.addEventListener('click', () => {
+            speedIdx = (speedIdx + 1) % speeds.length;
+            state.playbackSpeed = speeds[speedIdx];
+            speedBtn.innerText = `${state.playbackSpeed}x`;
+            speedDisplay.innerText = `${state.playbackSpeed}x Speed`;
+        });
+
+        btnLive.addEventListener('click', () => {
+            state.timelineValue = 100;
+            timelineSlider.value = 100;
+            updateTimelineLabel(100);
+            state.isPlaying = false;
+            playPauseIcon.classList.remove('fa-pause');
+            playPauseIcon.classList.add('fa-play');
+            stopPlaybackLoop();
+        });
+
+        /* -------------------------------------------------------------
+           Reset View & Info Modal Modals
+        ------------------------------------------------------------- */
+        document.getElementById('btnResetView').addEventListener('click', () => {
+            state.zoom = 1.2;
+            state.offsetX = 0;
+            state.offsetY = 0;
+        });
+
+        const infoModal = document.getElementById('infoModal');
+        document.getElementById('btnInfoToggle').addEventListener('click', () => {
+            infoModal.classList.remove('hidden');
+        });
+        document.getElementById('closeModal').addEventListener('click', () => {
+            infoModal.classList.add('hidden');
+        });
+        document.getElementById('btnGotIt').addEventListener('click', () => {
+            infoModal.classList.add('hidden');
+        });
+
+        // Default load Tokyo on startup for immediate rich experience
+        setTimeout(() => {
+            fetchWeatherData(35.6762, 139.6503, 'Tokyo', 'Japan');
+        }, 500);
+    </script>
+</body>
+</html>

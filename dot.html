@@ -1,0 +1,557 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Interactive Dot Grid</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            overflow: hidden;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        #canvas {
+            display: block;
+            cursor: crosshair;
+        }
+
+        .controls {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            background: rgba(50, 50, 50, 0.9);
+            padding: 25px;
+            border-radius: 15px;
+            backdrop-filter: blur(10px);
+            z-index: 100;
+            min-width: 220px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .controls h3 {
+            color: #fff;
+            margin-bottom: 20px;
+            text-align: center;
+            font-weight: 300;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+            font-size: 14px;
+        }
+
+        .control-group {
+            margin-bottom: 18px;
+        }
+
+        .control-group label {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            color: #ccc;
+            margin-bottom: 8px;
+            font-size: 13px;
+        }
+
+        .control-group input[type="color"] {
+            width: 40px;
+            height: 30px;
+            border: none;
+            cursor: pointer;
+            border-radius: 5px;
+            background: none;
+            padding: 0;
+        }
+
+        .control-group input[type="color"]::-webkit-color-swatch-wrapper {
+            padding: 2px;
+        }
+
+        .control-group input[type="color"]::-webkit-color-swatch {
+            border-radius: 4px;
+            border: 1px solid rgba(255, 255, 255, 0.3);
+        }
+
+        .control-group input[type="range"] {
+            width: 100%;
+            height: 6px;
+            border-radius: 3px;
+            background: rgba(255, 255, 255, 0.2);
+            outline: none;
+            -webkit-appearance: none;
+            cursor: pointer;
+        }
+
+        .control-group input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 16px;
+            height: 16px;
+            border-radius: 50%;
+            background: #fff;
+            cursor: pointer;
+            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3);
+        }
+
+        .control-group input[type="range"]::-moz-range-thumb {
+            width: 16px;
+            height: 16px;
+            border-radius: 50%;
+            background: #fff;
+            cursor: pointer;
+            border: none;
+            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3);
+        }
+
+        .value-display {
+            color: #888;
+            font-size: 11px;
+            min-width: 30px;
+            text-align: right;
+        }
+
+        .toggle-btn {
+            position: fixed;
+            top: 20px;
+            right: 260px;
+            background: rgba(50, 50, 50, 0.9);
+            color: #fff;
+            border: none;
+            padding: 10px 15px;
+            border-radius: 8px;
+            cursor: pointer;
+            z-index: 101;
+            font-size: 12px;
+            transition: all 0.3s ease;
+        }
+
+        .toggle-btn:hover {
+            background: rgba(80, 80, 80, 0.9);
+        }
+
+        .controls.hidden {
+            transform: translateX(300px);
+            opacity: 0;
+        }
+
+        .controls {
+            transition: all 0.3s ease;
+        }
+
+        .preset-btn {
+            width: 100%;
+            padding: 10px;
+            margin-top: 5px;
+            background: rgba(255, 255, 255, 0.1);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            color: #fff;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 12px;
+            transition: all 0.3s ease;
+        }
+
+        .preset-btn:hover {
+            background: rgba(255, 255, 255, 0.2);
+        }
+
+        .presets {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+            margin-top: 15px;
+            padding-top: 15px;
+            border-top: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .presets h4 {
+            grid-column: span 2;
+            color: #888;
+            font-size: 11px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-bottom: 5px;
+        }
+    </style>
+</head>
+<body>
+    <canvas id="canvas"></canvas>
+    
+    <button class="toggle-btn" id="toggleBtn">☰ Settings</button>
+    
+    <div class="controls" id="controls">
+        <h3>⚡ Dot Grid Settings</h3>
+        
+        <div class="control-group">
+            <label>
+                Background Color
+                <input type="color" id="bgColor" value="#000000">
+            </label>
+        </div>
+        
+        <div class="control-group">
+            <label>
+                Dot Color
+                <input type="color" id="dotColor" value="#ffffff">
+            </label>
+        </div>
+        
+        <div class="control-group">
+            <label>
+                Line Color
+                <input type="color" id="lineColor" value="#ffffff">
+            </label>
+        </div>
+        
+        <div class="control-group">
+            <label>
+                Connection Radius
+                <span class="value-display" id="radiusValue">120</span>
+            </label>
+            <input type="range" id="radius" min="50" max="300" value="120">
+        </div>
+        
+        <div class="control-group">
+            <label>
+                Dot Size
+                <span class="value-display" id="dotSizeValue">2</span>
+            </label>
+            <input type="range" id="dotSize" min="1" max="6" value="2">
+        </div>
+        
+        <div class="control-group">
+            <label>
+                Dot Spacing
+                <span class="value-display" id="spacingValue">35</span>
+            </label>
+            <input type="range" id="spacing" min="20" max="80" value="35">
+        </div>
+        
+        <div class="control-group">
+            <label>
+                Line Width
+                <span class="value-display" id="lineWidthValue">1.5</span>
+            </label>
+            <input type="range" id="lineWidth" min="0.5" max="4" step="0.5" value="1.5">
+        </div>
+        
+        <div class="control-group">
+            <label>
+                Fade Speed
+                <span class="value-display" id="fadeSpeedValue">0.03</span>
+            </label>
+            <input type="range" id="fadeSpeed" min="0.01" max="0.1" step="0.01" value="0.03">
+        </div>
+        
+        <div class="presets">
+            <h4>Color Presets</h4>
+            <button class="preset-btn" data-preset="default">Classic</button>
+            <button class="preset-btn" data-preset="neon">Neon</button>
+            <button class="preset-btn" data-preset="ocean">Ocean</button>
+            <button class="preset-btn" data-preset="sunset">Sunset</button>
+            <button class="preset-btn" data-preset="matrix">Matrix</button>
+            <button class="preset-btn" data-preset="purple">Purple</button>
+        </div>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('canvas');
+        const ctx = canvas.getContext('2d');
+
+        // Settings
+        let settings = {
+            bgColor: '#000000',
+            dotColor: '#ffffff',
+            lineColor: '#ffffff',
+            connectionRadius: 120,
+            dotSize: 2,
+            spacing: 35,
+            lineWidth: 1.5,
+            fadeSpeed: 0.03
+        };
+
+        // Color presets
+        const presets = {
+            default: { bg: '#000000', dot: '#ffffff', line: '#ffffff' },
+            neon: { bg: '#0a0a0a', dot: '#00ffff', line: '#ff00ff' },
+            ocean: { bg: '#001a33', dot: '#00ccff', line: '#0099cc' },
+            sunset: { bg: '#1a0a1a', dot: '#ff6600', line: '#ff3366' },
+            matrix: { bg: '#000a00', dot: '#00ff00', line: '#00cc00' },
+            purple: { bg: '#0d0015', dot: '#cc66ff', line: '#9933ff' }
+        };
+
+        // Mouse state
+        let mouse = {
+            x: null,
+            y: null,
+            isOnCanvas: false
+        };
+
+        // Dots array
+        let dots = [];
+
+        // Fading lines array
+        let fadingLines = [];
+
+        // Previous connections (for fade effect)
+        let previousConnections = [];
+
+        // Resize canvas
+        function resizeCanvas() {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+            createDots();
+        }
+
+        // Create dots grid
+        function createDots() {
+            dots = [];
+            const offsetX = (canvas.width % settings.spacing) / 2;
+            const offsetY = (canvas.height % settings.spacing) / 2;
+            
+            for (let x = offsetX + settings.spacing / 2; x < canvas.width; x += settings.spacing) {
+                for (let y = offsetY + settings.spacing / 2; y < canvas.height; y += settings.spacing) {
+                    dots.push({ x, y });
+                }
+            }
+        }
+
+        // Convert hex to rgba
+        function hexToRgba(hex, alpha) {
+            const r = parseInt(hex.slice(1, 3), 16);
+            const g = parseInt(hex.slice(3, 5), 16);
+            const b = parseInt(hex.slice(5, 7), 16);
+            return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+        }
+
+        // Get distance between two points
+        function getDistance(x1, y1, x2, y2) {
+            return Math.sqrt(Math.pow(x2 - x1, 2) + Math.pow(y2 - y1, 2));
+        }
+
+        // Draw everything
+        function draw() {
+            // Clear canvas with background color
+            ctx.fillStyle = settings.bgColor;
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            // Update and draw fading lines
+            for (let i = fadingLines.length - 1; i >= 0; i--) {
+                const line = fadingLines[i];
+                line.opacity -= settings.fadeSpeed;
+
+                if (line.opacity <= 0) {
+                    fadingLines.splice(i, 1);
+                    continue;
+                }
+
+                ctx.beginPath();
+                ctx.moveTo(line.x1, line.y1);
+                ctx.lineTo(line.x2, line.y2);
+                ctx.strokeStyle = hexToRgba(settings.lineColor, line.opacity);
+                ctx.lineWidth = settings.lineWidth;
+                ctx.lineCap = 'round';
+                ctx.stroke();
+            }
+
+            // Draw active lines to nearby dots
+            let currentConnections = [];
+            
+            if (mouse.isOnCanvas && mouse.x !== null && mouse.y !== null) {
+                dots.forEach((dot, index) => {
+                    const distance = getDistance(dot.x, dot.y, mouse.x, mouse.y);
+
+                    if (distance < settings.connectionRadius) {
+                        const opacity = Math.pow(1 - (distance / settings.connectionRadius), 1.5);
+                        
+                        currentConnections.push({
+                            dotIndex: index,
+                            x1: mouse.x,
+                            y1: mouse.y,
+                            x2: dot.x,
+                            y2: dot.y,
+                            opacity: opacity
+                        });
+
+                        // Draw line
+                        ctx.beginPath();
+                        ctx.moveTo(mouse.x, mouse.y);
+                        ctx.lineTo(dot.x, dot.y);
+                        ctx.strokeStyle = hexToRgba(settings.lineColor, opacity);
+                        ctx.lineWidth = settings.lineWidth;
+                        ctx.lineCap = 'round';
+                        ctx.stroke();
+
+                        // Draw connecting dot with glow effect
+                        const glowSize = settings.dotSize + (1 - distance / settings.connectionRadius) * 3;
+                        ctx.beginPath();
+                        ctx.arc(dot.x, dot.y, glowSize, 0, Math.PI * 2);
+                        ctx.fillStyle = hexToRgba(settings.lineColor, opacity * 0.5);
+                        ctx.fill();
+                    }
+                });
+
+                // Draw cursor glow
+                const gradient = ctx.createRadialGradient(mouse.x, mouse.y, 0, mouse.x, mouse.y, 20);
+                gradient.addColorStop(0, hexToRgba(settings.lineColor, 0.3));
+                gradient.addColorStop(1, hexToRgba(settings.lineColor, 0));
+                ctx.beginPath();
+                ctx.arc(mouse.x, mouse.y, 20, 0, Math.PI * 2);
+                ctx.fillStyle = gradient;
+                ctx.fill();
+            }
+
+            // Store previous connections for fade effect
+            previousConnections = currentConnections;
+
+            // Draw all dots
+            dots.forEach(dot => {
+                ctx.beginPath();
+                ctx.arc(dot.x, dot.y, settings.dotSize, 0, Math.PI * 2);
+                ctx.fillStyle = settings.dotColor;
+                ctx.fill();
+            });
+
+            requestAnimationFrame(draw);
+        }
+
+        // Add lines to fade array when mouse leaves
+        function addFadingLines() {
+            previousConnections.forEach(conn => {
+                fadingLines.push({
+                    x1: conn.x1,
+                    y1: conn.y1,
+                    x2: conn.x2,
+                    y2: conn.y2,
+                    opacity: conn.opacity
+                });
+            });
+        }
+
+        // Event Listeners
+        canvas.addEventListener('mousemove', (e) => {
+            // Before updating, check for dots that are no longer connected
+            if (mouse.isOnCanvas && mouse.x !== null) {
+                const oldConnectedDots = new Set();
+                dots.forEach((dot, index) => {
+                    const distance = getDistance(dot.x, dot.y, mouse.x, mouse.y);
+                    if (distance < settings.connectionRadius) {
+                        oldConnectedDots.add(index);
+                    }
+                });
+
+                // Check new position
+                const newConnectedDots = new Set();
+                dots.forEach((dot, index) => {
+                    const distance = getDistance(dot.x, dot.y, e.clientX, e.clientY);
+                    if (distance < settings.connectionRadius) {
+                        newConnectedDots.add(index);
+                    }
+                });
+
+                // Find dots that were connected but now aren't
+                oldConnectedDots.forEach(index => {
+                    if (!newConnectedDots.has(index)) {
+                        const dot = dots[index];
+                        const distance = getDistance(dot.x, dot.y, mouse.x, mouse.y);
+                        const opacity = Math.pow(1 - (distance / settings.connectionRadius), 1.5);
+                        
+                        fadingLines.push({
+                            x1: mouse.x,
+                            y1: mouse.y,
+                            x2: dot.x,
+                            y2: dot.y,
+                            opacity: opacity
+                        });
+                    }
+                });
+            }
+
+            mouse.x = e.clientX;
+            mouse.y = e.clientY;
+            mouse.isOnCanvas = true;
+        });
+
+        canvas.addEventListener('mouseleave', () => {
+            addFadingLines();
+            mouse.isOnCanvas = false;
+        });
+
+        canvas.addEventListener('mouseenter', () => {
+            mouse.isOnCanvas = true;
+        });
+
+        // Control event listeners
+        document.getElementById('bgColor').addEventListener('input', (e) => {
+            settings.bgColor = e.target.value;
+        });
+
+        document.getElementById('dotColor').addEventListener('input', (e) => {
+            settings.dotColor = e.target.value;
+        });
+
+        document.getElementById('lineColor').addEventListener('input', (e) => {
+            settings.lineColor = e.target.value;
+        });
+
+        document.getElementById('radius').addEventListener('input', (e) => {
+            settings.connectionRadius = parseInt(e.target.value);
+            document.getElementById('radiusValue').textContent = e.target.value;
+        });
+
+        document.getElementById('dotSize').addEventListener('input', (e) => {
+            settings.dotSize = parseFloat(e.target.value);
+            document.getElementById('dotSizeValue').textContent = e.target.value;
+        });
+
+        document.getElementById('spacing').addEventListener('input', (e) => {
+            settings.spacing = parseInt(e.target.value);
+            document.getElementById('spacingValue').textContent = e.target.value;
+            createDots();
+        });
+
+        document.getElementById('lineWidth').addEventListener('input', (e) => {
+            settings.lineWidth = parseFloat(e.target.value);
+            document.getElementById('lineWidthValue').textContent = e.target.value;
+        });
+
+        document.getElementById('fadeSpeed').addEventListener('input', (e) => {
+            settings.fadeSpeed = parseFloat(e.target.value);
+            document.getElementById('fadeSpeedValue').textContent = e.target.value;
+        });
+
+        // Toggle controls visibility
+        document.getElementById('toggleBtn').addEventListener('click', () => {
+            const controls = document.getElementById('controls');
+            controls.classList.toggle('hidden');
+        });
+
+        // Preset buttons
+        document.querySelectorAll('.preset-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const presetName = btn.dataset.preset;
+                const preset = presets[presetName];
+                
+                settings.bgColor = preset.bg;
+                settings.dotColor = preset.dot;
+                settings.lineColor = preset.line;
+                
+                document.getElementById('bgColor').value = preset.bg;
+                document.getElementById('dotColor').value = preset.dot;
+                document.getElementById('lineColor').value = preset.line;
+            });
+        });
+
+        // Window resize
+        window.addEventListener('resize', resizeCanvas);
+
+        // Initialize
+        resizeCanvas();
+        draw();
+    </script>
+</body>
+</html>

@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Hindu Panchang Calculator</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Georgia', serif;
+    background: linear-gradient(135deg, #ff9933 0%, #fff5e1 50%, #138808 100%);
+    min-height: 100vh;
+    padding: 20px;
+    color: #3a2a1a;
+  }
+  .container {
+    max-width: 800px;
+    margin: 0 auto;
+    background: rgba(255, 253, 245, 0.95);
+    border-radius: 20px;
+    padding: 30px;
+    box-shadow: 0 10px 40px rgba(0,0,0,0.2);
+    border: 3px solid #c97b2a;
+  }
+  h1 {
+    text-align: center;
+    color: #8b3a00;
+    margin-bottom: 5px;
+    font-size: 2em;
+  }
+  .subtitle {
+    text-align: center;
+    color: #b35c00;
+    margin-bottom: 25px;
+    font-style: italic;
+  }
+  .om {
+    text-align: center;
+    font-size: 2.5em;
+    color: #c97b2a;
+    margin-bottom: 10px;
+  }
+  .input-section {
+    background: #fff8eb;
+    padding: 20px;
+    border-radius: 12px;
+    border: 2px dashed #c97b2a;
+    margin-bottom: 25px;
+  }
+  .input-row {
+    display: flex;
+    gap: 15px;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+  .input-group {
+    flex: 1;
+    min-width: 200px;
+  }
+  label {
+    display: block;
+    font-weight: bold;
+    margin-bottom: 5px;
+    color: #8b3a00;
+  }
+  input {
+    width: 100%;
+    padding: 10px;
+    border: 2px solid #c97b2a;
+    border-radius: 8px;
+    font-size: 1em;
+    background: #fff;
+  }
+  button {
+    margin-top: 15px;
+    padding: 12px 30px;
+    background: linear-gradient(135deg, #c97b2a, #8b3a00);
+    color: white;
+    border: none;
+    border-radius: 8px;
+    font-size: 1.1em;
+    cursor: pointer;
+    font-weight: bold;
+    transition: transform 0.2s;
+  }
+  button:hover { transform: scale(1.05); }
+  .results {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 15px;
+    margin-top: 20px;
+  }
+  .card {
+    background: linear-gradient(135deg, #fff5e1, #ffe8c4);
+    padding: 18px;
+    border-radius: 12px;
+    border-left: 5px solid #c97b2a;
+    box-shadow: 0 3px 10px rgba(0,0,0,0.1);
+  }
+  .card h3 {
+    color: #8b3a00;
+    font-size: 0.9em;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    margin-bottom: 8px;
+  }
+  .card .value {
+    font-size: 1.4em;
+    color: #3a2a1a;
+    font-weight: bold;
+  }
+  .card .sanskrit {
+    font-size: 0.9em;
+    color: #b35c00;
+    margin-top: 4px;
+    font-style: italic;
+  }
+  .hidden { display: none; }
+  .footer {
+    text-align: center;
+    margin-top: 20px;
+    font-size: 0.85em;
+    color: #8b3a00;
+  }
+</style>
+</head>
+<body>
+<div class="container">
+  <div class="om">ॐ</div>
+  <h1>Hindu Panchang</h1>
+  <p class="subtitle">Tithi · Vaar · Nakshatra · Yog · Karan</p>
+
+  <div class="input-section">
+    <div class="input-row">
+      <div class="input-group">
+        <label for="date">Date</label>
+        <input type="date" id="date">
+      </div>
+      <div class="input-group">
+        <label for="time">Time</label>
+        <input type="time" id="time" value="06:00">
+      </div>
+    </div>
+    <div style="text-align:center;">
+      <button onclick="calculatePanchang()">Calculate Panchang</button>
+    </div>
+  </div>
+
+  <div id="results" class="results hidden"></div>
+  <div class="footer">Based on Meeus' Astronomical Algorithms (approximate; for reference only)</div>
+</div>
+
+<script>
+// ---------- Astronomical Calculations ----------
+function julianDay(year, month, day, hour) {
+  if (month <= 2) { year--; month += 12; }
+  const A = Math.floor(year / 100);
+  const B = 2 - A + Math.floor(A / 4);
+  return Math.floor(365.25 * (year + 4716)) +
+         Math.floor(30.6001 * (month + 1)) +
+         day + hour / 24 + B - 1524.5;
+}
+
+function sunLongitude(T) {
+  const L0 = (280.46646 + T * (36000.76983 + T * 0.0003032)) % 360;
+  const M  = (357.52911 + T * (35999.05029 - T * 0.0001537)) % 360;
+  const Mr = M * Math.PI / 180;
+  const C = (1.914602 - T * (0.004817 + T * 0.000014)) * Math.sin(Mr)
+          + (0.019993 - T * 0.000101) * Math.sin(2 * Mr)
+          + 0.000289 * Math.sin(3 * Mr);
+  return ((L0 + C) % 360 + 360) % 360;
+}
+
+function moonLongitude(T) {
+  const Lp = (218.3164477 + T * (481267.88123421 + T * (-0.0015786))) % 360;
+  const D  = (297.8501921 + T * (445267.1114034  + T * (-0.0018819))) % 360;
+  const M  = (357.5291092 + T * (35999.0502909  - T * 0.0001536))  % 360;
+  const Mp = (134.9633964 + T * (477198.8675055  + T * 0.0087414))  % 360;
+  const F  = (93.2720950  + T * (483202.0175233  + T * (-0.0036539))) % 360;
+
+  const Dr = D * Math.PI/180, Mr = M * Math.PI/180,
+        Mpr = Mp * Math.PI/180, Fr = F * Math.PI/180;
+
+  let sumL = 0;
+  sumL += 6288774 * Math.sin(Mpr);
+  sumL += 1274027 * Math.sin(2*Dr - Mpr);
+  sumL +=  658314 * Math.sin(2*Dr);
+  sumL +=  213618 * Math.sin(2*Mpr);
+  sumL += -185116 * Math.sin(Mr);
+  sumL += -114332 * Math.sin(2*Fr);
+  sumL +=   58793 * Math.sin(2*Dr - 2*Mpr);
+  sumL +=   57066 * Math.sin(2*Dr - Mr - Mpr);
+  sumL +=   53322 * Math.sin(2*Dr + Mpr);
+  sumL +=   45758 * Math.sin(2*Dr - Mr);
+  sumL +=  -40923 * Math.sin(Dr - Mpr);
+  sumL +=  -34720 * Math.sin(Dr);
+  sumL +=  -30383 * Math.sin(Mr + Mpr);
+  sumL +=   15327 * Math.sin(2*Dr - 2*Fr);
+  sumL +=  -12528 * Math.sin(Mpr + 2*Fr);
+  sumL +=   10980 * Math.sin(Mpr - 2*Fr);
+  sumL +=   10675 * Math.sin(4*Dr - Mpr);
+  sumL +=   10034 * Math.sin(3*Mpr);
+  sumL +=    8548 * Math.sin(4*Dr - 2*Mpr);
+  sumL +=   -7888 * Math.sin(2*Dr + Mr - Mpr);
+  sumL +=   -6766 * Math.sin(2*Dr + Mr);
+  sumL +=   -5163 * Math.sin(Dr - Mr);
+  sumL +=    4987 * Math.sin(Dr + Mr);
+  sumL +=    4036 * Math.sin(2*Dr - Mr + Mpr);
+
+  let lambda = Lp + sumL / 1000000;
+  return ((lambda % 360) + 360) % 360;
+}
+
+// ---------- Panchang Data ----------
+const nakshatras = [
+  "Ashwini","Bharani","Krittika","Rohini","Mrigashira","Ardra","Punarvasu",
+  "Pushya","Ashlesha","Magha","Purva Phalguni","Uttara Phalguni","Hasta",
+  "Chitra","Swati","Vishakha","Anuradha","Jyeshtha","Mula","Purva Ashadha",
+  "Uttara Ashadha","Shravana","Dhanishta","Shatabhisha","Purva Bhadrapada",
+  "Uttara Bhadrapada","Revati"
+];
+
+const tithiNames = [
+  "Pratipada","Dwitiya","Tritiya","Chaturthi","Panchami","Shashthi","Saptami",
+  "Ashtami","Navami","Dashami","Ekadashi","Dwadashi","Trayodashi","Chaturdashi",
+  "Purnima/Amavasya"
+];
+
+const yogas = [
+  "Vishkambha","Priti","Ayushman","Saubhagya","Shobhana","Atiganda","Sukarma",
+  "Dhriti","Shula","Ganda","Vriddhi","Dhruva","Vyaghata","Harshana","Vajra",
+  "Siddhi","Vyatipata","Variyan","Parigha","Shiva","Siddha","Sadhya","Shubha",
+  "Shukla","Brahma","Indra","Vaidhriti"
+];
+
+const karanNames = [
+  "Kinstughna",          // 0 fixed
+  "Bava","Balava","Kaulava","Taitila","Garaja","Vanija","Vishti (Bhadra)", // 1-7 repeating
+  "Shakuni","Chatushpada","Nagava" // 8-10 fixed
+];
+
+const vaarNames = [
+  {en:"Sunday",    hi:"Ravivaar",    lord:"Sun (Surya)"},
+  {en:"Monday",    hi:"Somvaar",     lord:"Moon (Chandra)"},
+  {en:"Tuesday",   hi:"Mangalvaar",  lord:"Mars (Mangal)"},
+  {en:"Wednesday", hi:"Budhvaar",    lord:"Mercury (Budh)"},
+  {en:"Thursday",  hi:"Guruvaar",    lord:"Jupiter (Brihaspati)"},
+  {en:"Friday",    hi:"Shukravaar",  lord:"Venus (Shukra)"},
+  {en:"Saturday",  hi:"Shanivaar",   lord:"Saturn (Shani)"}
+];
+
+// ---------- Main Calculation ----------
+function calculatePanchang() {
+  const dateVal = document.getElementById('date').value;
+  const timeVal = document.getElementById('time').value || "06:00";
+  if (!dateVal) { alert("Please select a date"); return; }
+
+  const [y, m, d] = dateVal.split('-').map(Number);
+  const [hh, mm] = timeVal.split(':').map(Number);
+  const hour = hh + mm/60;
+
+  const JD = julianDay(y, m, d, hour - 5.5); // IST = UTC+5:30
+  const T  = (JD - 2451545.0) / 36525;
+
+  const sunLon  = sunLongitude(T);
+  const moonLon = moonLongitude(T);
+
+  // Tithi
+  let diff = ((moonLon - sunLon) % 360 + 360) % 360;
+  const tithiIndex = Math.floor(diff / 12);        // 0..29
+  const tithiNum   = tithiIndex + 1;                // 1..30
+  const paksha     = tithiNum <= 15 ? "Shukla" : "Krishna";
+  const tithiName  = tithiNames[(tithiNum - 1) % 15];
+
+  // Nakshatra
+  const nakIndex = Math.floor(moonLon / (360/27));
+  const nakName  = nakshatras[nakIndex];
+
+  // Yog
+  const sumLon = ((sunLon + moonLon) % 360 + 360) % 360;
+  const yogIndex = Math.floor(sumLon / (360/27));
+  const yogName  = yogas[yogIndex];
+
+  // Karan
+  const karanIndex = Math.floor(diff / 6);          // 0..59
+  let karanName;
+  if (karanIndex === 0) karanName = karanNames[0];
+  else if (karanIndex >= 57) karanName = karanNames[karanIndex - 57 + 8];
+  else karanName = karanNames[((karanIndex - 1) % 7) + 1];
+
+  // Vaar
+  const jsDate = new Date(y, m - 1, d);
+  const vaar = vaarNames[jsDate.getDay()];
+
+  // Display
+  const results = document.getElementById('results');
+  results.classList.remove('hidden');
+  results.innerHTML = `
+    <div class="card">
+      <h3>Tithi</h3>
+      <div class="value">${paksha} ${tithiName}</div>
+      <div class="sanskrit">तिथि · ${tithiNum}${tithiNum<=15?' (Waxing)':' (Waning)'}</div>
+    </div>
+    <div class="card">
+      <h3>Vaar (Weekday)</h3>
+      <div class="value">${vaar.hi}</div>
+      <div class="sanskrit">वार · ${vaar.en} · Lord: ${vaar.lord}</div>
+    </div>
+    <div class="card">
+      <h3>Nakshatra</h3>
+      <div class="value">${nakName}</div>
+      <div class="sanskrit">नक्षत्र · #${nakIndex + 1} of 27</div>
+    </div>
+    <div class="card">
+      <h3>Yog</h3>
+      <div class="value">${yogName}</div>
+      <div class="sanskrit">योग · #${yogIndex + 1} of 27</div>
+    </div>
+    <div class="card">
+      <h3>Karan</h3>
+      <div class="value">${karanName}</div>
+      <div class="sanskrit">करण · Half of Tithi</div>
+    </div>
+    <div class="card">
+      <h3>Astronomical</h3>
+      <div class="value" style="font-size:1em;">
+        ☉ Sun: ${sunLon.toFixed(2)}°<br>
+        ☽ Moon: ${moonLon.toFixed(2)}°
+      </div>
+      <div class="sanskrit">Nirayana (approx.)</div>
+    </div>
+  `;
+}
+
+// Set default to today
+document.getElementById('date').valueAsDate = new Date();
+</script>
+</body>
+</html>

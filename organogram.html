@@ -1,0 +1,569 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Employee Organogram</title>
+    <style>
+        :root {
+            --primary-color: #0284c7;
+            --bg-color: #f8fafc;
+            --card-bg: #ffffff;
+            --text-main: #1e293b;
+            --border-color: #cbd5e1;
+            
+            /* Grade Colors matching reference */
+            --grade-j: #fee2e2; --grade-j-text: #991b1b;
+            --grade-hag: #ffedd5; --grade-hag-text: #9a3412;
+            --grade-i: #fef3c7; --grade-i-text: #92400e;
+            --grade-h: #fef9c3; --grade-h-text: #854d0e;
+            --grade-g: #ecfccb; --grade-g-text: #3f6212;
+            --grade-f: #d1fae5; --grade-f-text: #065f46;
+            --grade-e: #ccfbf1; --grade-e-text: #115e59;
+            --grade-d: #e0f2fe; --grade-d-text: #0369a1;
+            --grade-c: #e0e7ff; --grade-c-text: #3730a3;
+            --grade-b: #ede9fe; --grade-b-text: #5b21b6;
+            --grade-a: #fce7f3; --grade-a-text: #9d174d;
+            --grade-p: #f1f5f9; --grade-p-text: #475569;
+        }
+
+        body {
+            font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            margin: 0;
+            padding: 12px;
+            font-size: 0.75rem;
+        }
+
+        h1 {
+            font-size: 1.15rem;
+            margin-bottom: 0.5rem;
+        }
+
+        .toolbar {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 10px;
+            flex-wrap: wrap;
+        }
+
+        .toolbar input, .toolbar button {
+            padding: 5px 8px;
+            font-size: 0.75rem;
+            border: 1px solid var(--border-color);
+            border-radius: 4px;
+            background: #fff;
+        }
+
+        .toolbar input {
+            flex: 1;
+            min-width: 180px;
+        }
+
+        /* Division Tabs Styling */
+        .division-tabs {
+            display: flex;
+            gap: 6px;
+            border-bottom: 2px solid var(--border-color);
+            margin-bottom: 10px;
+            overflow-x: auto;
+            padding-bottom: 4px;
+        }
+
+        .tab-btn {
+            background: none;
+            border: none;
+            padding: 5px 10px;
+            font-weight: 600;
+            font-size: 0.75rem;
+            cursor: pointer;
+            color: #64748b;
+            border-bottom: 2px solid transparent;
+            margin-bottom: -2px;
+            white-space: nowrap;
+        }
+
+        .tab-btn.active {
+            color: var(--primary-color);
+            border-bottom-color: var(--primary-color);
+        }
+
+        #status {
+            font-size: 0.7rem;
+            color: #64748b;
+            margin-bottom: 8px;
+        }
+
+        /* Org Chart Tree Structure */
+        .org-container {
+            background: var(--card-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 6px;
+            padding: 16px;
+            overflow-x: auto;
+        }
+
+        .org-chart, .org-chart ul, .org-chart li {
+            position: relative;
+            list-style: none;
+            margin: 0;
+            padding: 0;
+        }
+
+        .org-chart {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .org-chart ul {
+            display: flex;
+            justify-content: center;
+            padding-top: 16px;
+        }
+
+        .org-chart li {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 0 4px;
+        }
+
+        /* Connector Lines */
+        .org-chart li::before, .org-chart li::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            right: 50%;
+            border-top: 1px solid var(--border-color);
+            width: 50%;
+            height: 16px;
+        }
+
+        .org-chart li::after {
+            right: auto;
+            left: 50%;
+            border-left: 1px solid var(--border-color);
+        }
+
+        .org-chart li:only-child::after, .org-chart li:only-child::before {
+            display: none;
+        }
+
+        .org-chart li:only-child {
+            padding-top: 0;
+        }
+
+        .org-chart li:first-child::before, .org-chart li:last-child::after {
+            border: none;
+        }
+
+        .org-chart li:last-child::before {
+            border-right: 1px solid var(--border-color);
+            border-top: none;
+            border-top-right-radius: 0;
+        }
+
+        .org-chart li:first-child::after {
+            border-left: 1px solid var(--border-color);
+            border-top: none;
+            border-top-left-radius: 0;
+        }
+
+        .org-chart > ul > li::before, .org-chart > ul > li::after {
+            display: none;
+        }
+
+        .org-chart ul ul::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 50%;
+            border-left: 1px solid var(--border-color);
+            width: 0;
+            height: 16px;
+        }
+
+        /* Employee Card Box Styling */
+        .employee-card {
+            border: 1px solid var(--border-color);
+            padding: 4px 8px;
+            text-align: center;
+            border-radius: 3px;
+            font-size: 0.7rem;
+            min-width: 100px;
+            max-width: 130px;
+            box-shadow: 0 1px 2px rgba(0,0,0,0.05);
+            margin-bottom: 4px;
+        }
+
+        .division-head-box {
+            border: 2px solid #0284c7;
+            background: #e0f2fe;
+            padding: 6px 14px;
+            border-radius: 4px;
+            text-align: center;
+            margin-bottom: 16px;
+            font-weight: bold;
+        }
+
+        .department-column-title {
+            font-weight: 700;
+            background: #e2e8f0;
+            padding: 4px 8px;
+            border: 1px solid var(--border-color);
+            font-size: 0.7rem;
+            text-align: center;
+            margin-bottom: 6px;
+            border-radius: 3px;
+            width: 110px;
+        }
+
+        /* Grade Specific Colors */
+        .grade-j { background-color: var(--grade-j); color: var(--grade-j-text); border-color: var(--grade-j-text); }
+        .grade-hag-i { background-color: var(--grade-hag); color: var(--grade-hag-text); border-color: var(--grade-hag-text); }
+        .grade-i { background-color: var(--grade-i); color: var(--grade-i-text); border-color: var(--grade-i-text); }
+        .grade-h { background-color: var(--grade-h); color: var(--grade-h-text); border-color: var(--grade-h-text); }
+        .grade-g { background-color: var(--grade-g); color: var(--grade-g-text); border-color: var(--grade-g-text); }
+        .grade-f { background-color: var(--grade-f); color: var(--grade-f-text); border-color: var(--grade-f-text); }
+        .grade-e { background-color: var(--grade-e); color: var(--grade-e-text); border-color: var(--grade-e-text); }
+        .grade-d { background-color: var(--grade-d); color: var(--grade-d-text); border-color: var(--grade-d-text); }
+        .grade-c { background-color: var(--grade-c); color: var(--grade-c-text); border-color: var(--grade-c-text); }
+        .grade-b { background-color: var(--grade-b); color: var(--grade-b-text); border-color: var(--grade-b-text); }
+        .grade-a { background-color: var(--grade-a); color: var(--grade-a-text); border-color: var(--grade-a-text); }
+        .grade-p { background-color: var(--grade-p); color: var(--grade-p-text); border-color: var(--grade-p-text); }
+
+        .employee-name {
+            font-weight: 600;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .employee-meta {
+            font-size: 0.6rem;
+            opacity: 0.85;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        /* Legend Footer */
+        .legend {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+            margin-top: 12px;
+            padding: 8px;
+            background: #fff;
+            border: 1px solid var(--border-color);
+            border-radius: 4px;
+            font-size: 0.65rem;
+        }
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            padding: 2px 6px;
+            border-radius: 3px;
+            border: 1px solid var(--border-color);
+        }
+
+        .empty {
+            padding: 10px;
+            text-align: center;
+            color: #94a3b8;
+            font-size: 0.75rem;
+        }
+    </style>
+</head>
+<body>
+
+<h1>Employee Organogram</h1>
+
+<div class="toolbar">
+    <input
+        id="searchInput"
+        type="search"
+        placeholder="Search name or department..."
+    >
+    <button id="reloadBtn">Reload Data</button>
+</div>
+
+<div id="divisionTabs" class="division-tabs"></div>
+<div id="status">Loading employee data...</div>
+<div id="organogram"></div>
+
+<script>
+"use strict";
+
+const API_URL = "http://hrms.ibps:98/api/Employee/GetAllEmpDetailsApprisal";
+
+const GRADE_ORDER = [
+    "J", "HAG-I", "I", "H", "G", "F", "E", "D", "C", "B", "A", "P"
+];
+
+let employees = [];
+let activeDivision = "";
+
+const organogram = document.getElementById("organogram");
+const statusEl = document.getElementById("status");
+const searchInput = document.getElementById("searchInput");
+const divisionTabsEl = document.getElementById("divisionTabs");
+
+function gradeRank(grade) {
+    const index = GRADE_ORDER.indexOf(String(grade || "").trim().toUpperCase());
+    return index === -1 ? Number.MAX_SAFE_INTEGER : index;
+}
+
+function compareEmployees(a, b) {
+    return gradeRank(a.EmpGrade) - gradeRank(b.EmpGrade)
+        || String(a.EmpName || "").localeCompare(String(b.EmpName || ""));
+}
+
+function escapeHTML(value) {
+    return String(value ?? "").replace(/[&<>"']/g, char => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+    })[char]);
+}
+
+function employeeId(employee) {
+    return String(employee.EmpCode ?? "").trim();
+}
+
+function managerId(employee) {
+    return String(employee.EmpReportingAuth ?? "").trim();
+}
+
+function isRetired(employee) {
+    return ["1", "true", "yes"].includes(String(employee.IsRetired ?? "").trim().toLowerCase());
+}
+
+function getGradeClass(grade) {
+    const g = String(grade || "").trim().toUpperCase();
+    if (g === "J") return "grade-j";
+    if (g === "HAG-I") return "grade-hag-i";
+    if (g === "I") return "grade-i";
+    if (g === "H") return "grade-h";
+    if (g === "G") return "grade-g";
+    if (g === "F") return "grade-f";
+    if (g === "E") return "grade-e";
+    if (g === "D") return "grade-d";
+    if (g === "C") return "grade-c";
+    if (g === "B") return "grade-b";
+    if (g === "A") return "grade-a";
+    return "grade-p";
+}
+
+function employeeCard(employee) {
+    const gradeClass = getGradeClass(employee.EmpGrade);
+    return `
+        <div class="employee-card ${gradeClass}" title="${escapeHTML(employee.EmpName)} (${escapeHTML(employee.EmpDesignation)})">
+            <div class="employee-name">${escapeHTML(employee.EmpName || "Unnamed")}</div>
+            <div class="employee-meta">${escapeHTML(employee.EmpDesignation || "N/A")}</div>
+        </div>
+    `;
+}
+
+function buildTreeHTML(employee, childrenMap, path = new Set()) {
+    const id = employeeId(employee);
+    if (path.has(id)) return `<li>${employeeCard(employee)}</li>`;
+
+    const nextPath = new Set(path);
+    nextPath.add(id);
+
+    const kids = childrenMap.get(id) || [];
+    kids.sort(compareEmployees);
+
+    const childHTML = kids.map(child => buildTreeHTML(child, childrenMap, nextPath)).join("");
+
+    return `
+        <li>
+            ${employeeCard(employee)}
+            ${childHTML ? `<ul>${childHTML}</ul>` : ""}
+        </li>
+    `;
+}
+
+function renderOrganogram() {
+    const query = searchInput.value.trim().toLowerCase();
+
+    let filtered = employees.filter(employee => {
+        if (activeDivision && (employee.EmpDivision || "Unspecified Division") !== activeDivision) {
+            return false;
+        }
+        if (query) {
+            const searchable = [
+                employee.EmpName, employee.EmpDepartment, employee.EmpDesignation,
+                employee.EmpDivision, employee.EmpGrade, employee.EmpCode
+            ].join(" ").toLowerCase();
+            if (!searchable.includes(query)) return false;
+        }
+        return true;
+    });
+
+    if (!filtered.length) {
+        organogram.innerHTML = '<div class="empty">No matching employees found.</div>';
+        statusEl.textContent = "0 active employee(s) displayed.";
+        return;
+    }
+
+    // Find Division Heads (Grades J & HAG-I)
+    const divisionHeads = filtered.filter(e => {
+        const g = String(e.EmpGrade || "").trim().toUpperCase();
+        return g === "J" || g === "HAG-I";
+    });
+    divisionHeads.sort(compareEmployees);
+
+    // Group remaining regular employees by Department
+    const regularEmployees = filtered.filter(e => {
+        const g = String(e.EmpGrade || "").trim().toUpperCase();
+        return g !== "J" && g !== "HAG-I";
+    });
+
+    const deptMap = new Map();
+    regularEmployees.forEach(emp => {
+        const dept = emp.EmpDepartment || "Unspecified Department";
+        if (!deptMap.set(dept, deptMap.get(dept) || [])) {}
+        if (!deptMap.has(dept)) deptMap.set(dept, []);
+        deptMap.get(dept).push(emp);
+    });
+
+    const sortedDepts = [...deptMap.keys()].sort((a, b) => a.localeCompare(b));
+
+    // Build hierarchical tree structure for departments
+    let deptBranchesHTML = sortedDepts.map(dept => {
+        const deptEmps = deptMap.get(dept);
+        const byId = new Map();
+        const childrenMap = new Map();
+
+        deptEmps.forEach(e => {
+            const id = employeeId(e);
+            if (id) {
+                byId.set(id, e);
+                childrenMap.set(id, []);
+            }
+        });
+
+        const roots = [];
+        deptEmps.forEach(e => {
+            const id = employeeId(e);
+            const pId = managerId(e);
+            const parent = byId.get(pId);
+
+            if (!id || !parent || pId === id || parent.EmpDepartment !== e.EmpDepartment) {
+                roots.push(e);
+            } else {
+                childrenMap.get(pId).push(e);
+            }
+        });
+
+        roots.sort(compareEmployees);
+        const treeItems = roots.map(root => buildTreeHTML(root, childrenMap)).join("");
+
+        return `
+            <li>
+                <div class="department-column-title">${escapeHTML(dept)}</div>
+                ${treeItems ? `<ul>${treeItems}</ul>` : ""}
+            </li>
+        `;
+    }).join("");
+
+    const topHeadHTML = divisionHeads.length > 0 ? `
+        <div class="division-head-box grade-${divisionHeads[0].EmpGrade.toLowerCase()}">
+            ${escapeHTML(divisionHeads[0].EmpName)}<br>
+            <span style="font-size:0.65rem; font-weight:normal;">Division Head (${escapeHTML(divisionHeads[0].EmpDesignation || "Grade " + divisionHeads[0].EmpGrade)})</span>
+        </div>
+    ` : `<div class="division-head-box">Division Head (Not Assigned)</div>`;
+
+    organogram.innerHTML = `
+        <div class="org-container">
+            <div class="org-chart">
+                ${topHeadHTML}
+                <ul>
+                    ${deptBranchesHTML}
+                </ul>
+            </div>
+            <div class="legend">
+                <div class="legend-item grade-j"><b>J</b></div>
+                <div class="legend-item grade-hag-i"><b>HAG-I</b></div>
+                <div class="legend-item grade-i"><b>I</b></div>
+                <div class="legend-item grade-h"><b>H</b></div>
+                <div class="legend-item grade-g"><b>G</b></div>
+                <div class="legend-item grade-f"><b>F</b></div>
+                <div class="legend-item grade-e"><b>E</b></div>
+                <div class="legend-item grade-d"><b>D</b></div>
+                <div class="legend-item grade-c"><b>C</b></div>
+                <div class="legend-item grade-b"><b>B</b></div>
+                <div class="legend-item grade-a"><b>A</b></div>
+                <div class="legend-item grade-p"><b>P</b></div>
+            </div>
+        </div>
+    `;
+
+    statusEl.textContent = `${filtered.length} active employee(s) displayed.`;
+}
+
+function setupDivisionTabs() {
+    const divisions = [...new Set(
+        employees.map(e => e.EmpDivision || "Unspecified Division")
+    )].sort((a, b) => a.localeCompare(b));
+
+    if (!activeDivision && divisions.length > 0) {
+        activeDivision = divisions[0];
+    }
+
+    divisionTabsEl.innerHTML = divisions.map(div => `
+        <button class="tab-btn ${div === activeDivision ? 'active' : ''}" onclick="switchDivision('${escapeHTML(div)}')">
+            ${escapeHTML(div)}
+        </button>
+    `).join("");
+}
+
+window.switchDivision = function(div) {
+    activeDivision = div;
+    setupDivisionTabs();
+    renderOrganogram();
+};
+
+async function loadEmployees() {
+    statusEl.textContent = "Loading employee data...";
+    organogram.innerHTML = "";
+
+    try {
+        const response = await fetch(API_URL, {
+            method: "GET",
+            headers: { "Accept": "application/json" }
+        });
+
+        if (!response.ok) {
+            throw new Error(`API request failed: HTTP ${response.status}`);
+        }
+
+        const result = await response.json();
+        const data = Array.isArray(result) ? result : result.Data;
+
+        if (!Array.isArray(data)) {
+            throw new Error("API response does not contain a Data array.");
+        }
+
+        employees = data.filter(employee => !isRetired(employee));
+
+        setupDivisionTabs();
+        renderOrganogram();
+
+    } catch (error) {
+        console.error("Unable to load organogram:", error);
+        statusEl.textContent = "Unable to load employee data. Check network and CORS settings.";
+        organogram.innerHTML = `<div class="empty">${escapeHTML(error.message)}</div>`;
+    }
+}
+
+searchInput.addEventListener("input", renderOrganogram);
+document.getElementById("reloadBtn").addEventListener("click", loadEmployees);
+
+loadEmployees();
+</script>
+
+</body>
+</html>

@@ -1,0 +1,227 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Employee Birth Month Count</title>
+
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 30px;
+            background: #f4f6f9;
+        }
+
+        .container {
+            max-width: 800px;
+            margin: auto;
+            background: white;
+            padding: 25px;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px #ddd;
+        }
+
+        h2 {
+            color: #333;
+        }
+
+        textarea {
+            width: 100%;
+            height: 250px;
+            box-sizing: border-box;
+            padding: 12px;
+            font-family: Consolas, monospace;
+            font-size: 14px;
+            border: 1px solid #ccc;
+            border-radius: 5px;
+            resize: vertical;
+        }
+
+        button {
+            margin-top: 12px;
+            padding: 12px 20px;
+            background: #007bff;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 15px;
+        }
+
+        button:hover {
+            background: #0056b3;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 20px;
+        }
+
+        th, td {
+            padding: 10px;
+            border: 1px solid #ddd;
+            text-align: left;
+        }
+
+        th {
+            background: #007bff;
+            color: white;
+        }
+
+        tr:nth-child(even) {
+            background: #f2f2f2;
+        }
+
+        .error {
+            color: red;
+            margin-top: 15px;
+        }
+
+        .summary {
+            margin-top: 20px;
+            font-weight: bold;
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="container">
+    <h2>Employee Birth Month Count</h2>
+
+    <label for="jsonInput">
+        Paste your JSON data below:
+    </label>
+
+    <br><br>
+
+    <textarea id="jsonInput"
+        placeholder='Paste JSON here, e.g. {"Status":1,"Data":[...]}'
+    ></textarea>
+
+    <br>
+
+    <button onclick="calculateBirthMonthCount()">
+        Calculate Birth Month Count
+    </button>
+
+    <div id="error" class="error"></div>
+
+    <div id="summary" class="summary"></div>
+
+    <div id="result"></div>
+</div>
+
+<script>
+    function calculateBirthMonthCount() {
+        const jsonText = document.getElementById("jsonInput").value.trim();
+        const errorDiv = document.getElementById("error");
+        const resultDiv = document.getElementById("result");
+        const summaryDiv = document.getElementById("summary");
+
+        errorDiv.textContent = "";
+        resultDiv.innerHTML = "";
+        summaryDiv.textContent = "";
+
+        if (!jsonText) {
+            errorDiv.textContent = "Please paste your JSON data.";
+            return;
+        }
+
+        try {
+            const response = JSON.parse(jsonText);
+
+            if (!response.Data || !Array.isArray(response.Data)) {
+                errorDiv.textContent =
+                    "Invalid JSON format. Expected a Data array.";
+                return;
+            }
+
+            const months = [
+                "January", "February", "March", "April",
+                "May", "June", "July", "August",
+                "September", "October", "November", "December"
+            ];
+
+            const counts = Array(12).fill(0);
+            let totalBirthDates = 0;
+
+            response.Data.forEach(function (emp) {
+                const dob = emp.RetirementDate;
+
+                if (!dob || typeof dob !== "string") {
+                    return;
+                }
+
+                // Expected format: DD-MM-YYYY
+                const parts = dob.trim().split("-");
+
+                if (parts.length !== 3) {
+                    return;
+                }
+
+                const day = Number(parts[0]);
+                const month = Number(parts[1]);
+                const year = Number(parts[2]);
+
+                // Validate the date
+                const date = new Date(year, month - 1, day);
+
+                if (
+                    !Number.isInteger(day) ||
+                    !Number.isInteger(month) ||
+                    !Number.isInteger(year) ||
+                    year < 1 ||
+                    date.getFullYear() !== year ||
+                    date.getMonth() !== month - 1 ||
+                    date.getDate() !== day
+                ) {
+                    return;
+                }
+
+                counts[month - 1]++;
+                totalBirthDates++;
+            });
+
+            let html = `
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Birth Month</th>
+                            <th>Employee Count</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+            `;
+
+            months.forEach(function (month, index) {
+                html += `
+                    <tr>
+                        <td>${month}</td>
+                        <td>${counts[index]}</td>
+                    </tr>
+                `;
+            });
+
+            html += `
+                    </tbody>
+                </table>
+            `;
+
+            resultDiv.innerHTML = html;
+
+            summaryDiv.textContent =
+                "Total employees: " + response.Data.length +
+                " | Employees with valid DOB: " + totalBirthDates;
+
+        } catch (error) {
+            errorDiv.textContent =
+                "Invalid JSON. Please check your pasted data.";
+        }
+    }
+</script>
+
+</body>
+</html>

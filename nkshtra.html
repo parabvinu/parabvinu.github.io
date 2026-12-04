@@ -1,0 +1,691 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Vedic Kundali Gun Milan & Nakshatra Explorer</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter & Cinzel for traditional touch -->
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;900&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <!-- FontAwesome for Vedic and celestial icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        vedic: {
+                            gold: '#D97706',
+                            goldLight: '#FEF3C7',
+                            dark: '#1E1B4B',
+                            purple: '#312E81',
+                            saffron: '#EA580C',
+                            maroon: '#831843'
+                        }
+                    },
+                    fontFamily: {
+                        cinzel: ['Cinzel', 'serif'],
+                        inter: ['Inter', 'sans-serif']
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body { font-family: 'Inter', sans-serif; }
+        .font-cinzel { font-family: 'Cinzel', serif; }
+        .gradient-vedic {
+            background: linear-gradient(135deg, #312E81 0%, #1E1B4B 50%, #581C87 100%);
+        }
+        .gold-border {
+            border: 1px solid rgba(217, 119, 6, 0.4);
+        }
+        .glow-gold {
+            box-shadow: 0 0 20px rgba(217, 119, 6, 0.2);
+        }
+        /* Custom scrollbar for matrix table */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f1f1;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #D97706;
+            border-radius: 4px;
+        }
+    </style>
+</head>
+<body class="bg-slate-900 text-slate-100 min-h-screen flex flex-col">
+
+    <header class="gradient-vedic border-b border-amber-600/30 sticky top-0 z-50 backdrop-blur-md bg-opacity-95">
+        <div class="max-w-7xl mx-auto px-4 py-4 flex flex-col sm:flex-row justify-between items-center">
+            <div class="flex items-center space-x-3 mb-3 sm:mb-0">
+                <div class="w-10 h-10 rounded-full bg-amber-500/20 border border-amber-500 flex items-center justify-center text-amber-400 text-xl font-cinzel">
+                    ॐ
+                </div>
+                <div>
+                    <h1 class="font-cinzel text-xl sm:text-2xl font-bold text-amber-400 tracking-wide">Jyotish Milan</h1>
+                    <p class="text-xs text-amber-200/70">Vedic Ashta Koota & 27x27 Nakshatra Matrix</p>
+                </div>
+            </div>
+            <nav class="flex space-x-2 bg-slate-800/80 p-1.5 rounded-xl border border-amber-500/30">
+                <button onclick="switchTab('calculator')" id="tab-btn-calculator" class="px-4 py-2 rounded-lg text-sm font-medium transition-all bg-amber-600 text-white shadow-md">
+                    <i class="fa-solid fa-ring mr-2"></i>Gun Milan
+                </button>
+                <button onclick="switchTab('matrix')" id="tab-btn-matrix" class="px-4 py-2 rounded-lg text-sm font-medium transition-all text-slate-300 hover:text-white">
+                    <i class="fa-solid fa-table-cells mr-2"></i>27x27 Matrix
+                </button>
+                <button onclick="switchTab('guide')" id="tab-btn-guide" class="px-4 py-2 rounded-lg text-sm font-medium transition-all text-slate-300 hover:text-white">
+                    <i class="fa-solid fa-book-open mr-2"></i>Astrology Guide
+                </button>
+            </nav>
+        </div>
+    </header>
+
+    <main class="flex-grow max-w-7xl w-full mx-auto px-4 py-6">
+
+        <!-- TAB 1: GUN MILAN CALCULATOR -->
+        <section id="tab-calculator" class="space-y-6">
+            <div class="text-center max-w-2xl mx-auto mb-8">
+                <h2 class="font-cinzel text-3xl font-bold text-amber-400 mb-2">Ashta Koota Gun Milan</h2>
+                <p class="text-slate-300 text-sm">Compare the birth Nakshatras and Padas of the bride and groom to determine the traditional 36-point compatibility score.</p>
+            </div>
+
+            <!-- Selection Card -->
+            <div class="bg-slate-800/90 rounded-2xl gold-border glow-gold p-6 md:p-8 shadow-xl">
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6 md:gap-10">
+                    
+                    <!-- Boy Selection -->
+                    <div class="space-y-4 bg-slate-900/60 p-5 rounded-xl border border-blue-500/20">
+                        <div class="flex items-center space-x-3 text-blue-400">
+                            <i class="fa-solid fa-mars text-xl bg-blue-500/10 p-2.5 rounded-lg border border-blue-500/30"></i>
+                            <div>
+                                <h3 class="font-cinzel font-bold text-lg text-white">Groom (Var / Boy)</h3>
+                                <p class="text-xs text-slate-400">Select birth star & quarter</p>
+                            </div>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1">Nakshatra (Constellation)</label>
+                            <select id="boy-nakshatra" onchange="updatePadOptions('boy')" class="w-full bg-slate-800 border border-slate-700 rounded-xl px-4 py-3 text-white focus:outline-none focus:border-amber-500 transition">
+                                <!-- Populated by JS -->
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1">Pada (Quarter / Charan)</label>
+                            <select id="boy-pada" class="w-full bg-slate-800 border border-slate-700 rounded-xl px-4 py-3 text-white focus:outline-none focus:border-amber-500 transition">
+                                <option value="1">Pada 1 (First Quarter)</option>
+                                <option value="2">Pada 2 (Second Quarter)</option>
+                                <option value="3">Pada 3 (Third Quarter)</option>
+                                <option value="4">Pada 4 (Fourth Quarter)</option>
+                            </select>
+                        </div>
+                        <div class="text-xs text-blue-300 bg-blue-950/40 p-3 rounded-lg border border-blue-800/40 flex items-center justify-between">
+                            <span id="boy-info-summary">Rashi: Aries | Lord: Mars</span>
+                            <span id="boy-gana-summary" class="font-semibold">Deva Gana</span>
+                        </div>
+                    </div>
+
+                    <!-- Girl Selection -->
+                    <div class="space-y-4 bg-slate-900/60 p-5 rounded-xl border border-pink-500/20">
+                        <div class="flex items-center space-x-3 text-pink-400">
+                            <i class="fa-solid fa-venus text-xl bg-pink-500/10 p-2.5 rounded-lg border border-pink-500/30"></i>
+                            <div>
+                                <h3 class="font-cinzel font-bold text-lg text-white">Bride (Kanya / Girl)</h3>
+                                <p class="text-xs text-slate-400">Select birth star & quarter</p>
+                            </div>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1">Nakshatra (Constellation)</label>
+                            <select id="girl-nakshatra" onchange="updatePadOptions('girl')" class="w-full bg-slate-800 border border-slate-700 rounded-xl px-4 py-3 text-white focus:outline-none focus:border-amber-500 transition">
+                                <!-- Populated by JS -->
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1">Pada (Quarter / Charan)</label>
+                            <select id="girl-pada" class="w-full bg-slate-800 border border-slate-700 rounded-xl px-4 py-3 text-white focus:outline-none focus:border-amber-500 transition">
+                                <option value="1">Pada 1 (First Quarter)</option>
+                                <option value="2">Pada 2 (Second Quarter)</option>
+                                <option value="3">Pada 3 (Third Quarter)</option>
+                                <option value="4">Pada 4 (Fourth Quarter)</option>
+                            </select>
+                        </div>
+                        <div class="text-xs text-pink-300 bg-pink-950/40 p-3 rounded-lg border border-pink-800/40 flex items-center justify-between">
+                            <span id="girl-info-summary">Rashi: Taurus | Lord: Venus</span>
+                            <span id="girl-gana-summary" class="font-semibold">Manushya Gana</span>
+                        </div>
+                    </div>
+
+                </div>
+
+                <div class="mt-8 text-center">
+                    <button onclick="calculateGunMilan()" class="bg-gradient-to-r from-amber-600 to-amber-500 hover:from-amber-500 hover:to-amber-400 text-slate-950 font-bold px-8 py-4 rounded-xl shadow-lg transform transition hover:-translate-y-0.5 font-cinzel tracking-wider text-base">
+                        <i class="fa-solid fa-fire-flame-curved mr-2"></i>Calculate Gun Milan
+                    </button>
+                </div>
+            </div>
+
+            <!-- Results Container -->
+            <div id="results-container" class="space-y-6 hidden">
+                <!-- Score Summary Card -->
+                <div class="bg-gradient-to-br from-slate-800 via-indigo-950 to-slate-900 rounded-2xl gold-border p-6 md:p-8 shadow-2xl relative overflow-hidden">
+                    <div class="absolute -right-10 -bottom-10 opacity-10 text-amber-400 font-cinzel text-9xl">ॐ</div>
+                    <div class="flex flex-col md:flex-row items-center justify-between gap-6">
+                        <div class="text-center md:text-left space-y-2">
+                            <span class="text-xs uppercase tracking-widest text-amber-400 font-semibold bg-amber-400/10 px-3 py-1 rounded-full border border-amber-400/30">Ashta Koota Result</span>
+                            <h3 class="font-cinzel text-3xl font-bold text-white">Compatibility Summary</h3>
+                            <p id="compatibility-verdict" class="text-slate-300 text-sm max-w-xl"></p>
+                        </div>
+                        <div class="flex items-center space-x-4 bg-slate-900/80 p-5 rounded-2xl border border-amber-500/40 shadow-inner">
+                            <div class="text-center">
+                                <div class="text-xs text-slate-400 uppercase tracking-wide">Total Score</div>
+                                <div class="text-4xl md:text-5xl font-extrabold font-cinzel text-amber-400"><span id="total-score">0</span><span class="text-xl text-slate-400">/36</span></div>
+                            </div>
+                            <div id="score-badge" class="px-4 py-2 rounded-xl text-xs font-bold uppercase tracking-wider">
+                                Good
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Detailed 8 Kootas Grid -->
+                <div class="bg-slate-800/90 rounded-2xl gold-border p-6 shadow-xl space-y-4">
+                    <h3 class="font-cinzel text-xl font-bold text-amber-400 border-b border-slate-700 pb-3 flex items-center justify-between">
+                        <span>Breakdown of 8 Kootas</span>
+                        <span class="text-xs font-sans text-slate-400 font-normal">Traditional Vedic Parameters</span>
+                    </h3>
+                    <div id="kootas-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+                        <!-- Populated by JS -->
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- TAB 2: 27x27 NAKSHATRA MATRIX -->
+        <section id="tab-matrix" class="space-y-6 hidden">
+            <div class="text-center max-w-2xl mx-auto mb-6">
+                <h2 class="font-cinzel text-3xl font-bold text-amber-400 mb-2">27x27 Nakshatra Compatibility Matrix</h2>
+                <p class="text-slate-300 text-sm">Explore the Tara (compatibility) or point interaction between any Boy Nakshatra (Rows) and Girl Nakshatra (Columns).</p>
+            </div>
+
+            <div class="bg-slate-800/90 rounded-2xl gold-border p-4 md:p-6 shadow-xl space-y-4">
+                <div class="flex flex-col sm:flex-row justify-between items-center gap-4 bg-slate-900/60 p-4 rounded-xl border border-slate-700">
+                    <div class="flex items-center space-x-4 text-sm">
+                        <span class="flex items-center"><span class="w-3 h-3 rounded-full bg-emerald-500 mr-2"></span> High Points / Auspicious (3)</span>
+                        <span class="flex items-center"><span class="w-3 h-3 rounded-full bg-amber-500 mr-2"></span> Moderate (1.5 - 2)</span>
+                        <span class="flex items-center"><span class="w-3 h-3 rounded-full bg-rose-500 mr-2"></span> Challenging / Zero (0)</span>
+                    </div>
+                    <div class="text-xs text-slate-400">
+                        <i class="fa-solid fa-info-circle text-amber-400 mr-1"></i> Click any cell to view detailed Tara analysis.
+                    </div>
+                </div>
+
+                <!-- Matrix Table Wrapper -->
+                <div class="overflow-x-auto max-h-[600px] border border-slate-700 rounded-xl bg-slate-900/80">
+                    <table id="nakshatra-matrix-table" class="w-full text-xs text-left border-collapse">
+                        <!-- Populated by JS -->
+                    </table>
+                </div>
+            </div>
+
+            <!-- Cell Detail Modal / Card -->
+            <div id="matrix-detail-card" class="bg-slate-800/95 rounded-2xl gold-border p-6 shadow-2xl hidden">
+                <div class="flex justify-between items-start mb-4">
+                    <div>
+                        <span class="text-xs uppercase tracking-widest text-amber-400 font-semibold">Matrix Intersection Analysis</span>
+                        <h3 id="matrix-detail-title" class="font-cinzel text-xl font-bold text-white mt-1">Ashwini & Ashwini</h3>
+                    </div>
+                    <button onclick="closeMatrixDetail()" class="text-slate-400 hover:text-white p-2 rounded-lg bg-slate-700/50">
+                        <i class="fa-solid fa-xmark"></i>
+                    </button>
+                </div>
+                <div id="matrix-detail-content" class="grid grid-cols-1 md:grid-cols-3 gap-4 text-sm">
+                    <!-- Populated by JS -->
+                </div>
+            </div>
+        </section>
+
+        <!-- TAB 3: ASTROLOGY GUIDE -->
+        <section id="tab-guide" class="space-y-6 hidden">
+            <div class="text-center max-w-2xl mx-auto mb-8">
+                <h2 class="font-cinzel text-3xl font-bold text-amber-400 mb-2">Vedic Astrology Kundali Guide</h2>
+                <p class="text-slate-300 text-sm">Understand the significance of Ashta Koota, Nakshatras, Padas, and Gun Milan scoring standards.</p>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div class="bg-slate-800/90 rounded-2xl gold-border p-6 shadow-xl space-y-4">
+                    <h3 class="font-cinzel text-xl font-bold text-amber-400 flex items-center">
+                        <i class="fa-solid fa-star-and-crescent mr-3 text-amber-500"></i>The 8 Kootas Explained
+                    </h3>
+                    <ul class="space-y-3 text-sm text-slate-300">
+                        <li class="bg-slate-900/60 p-3 rounded-xl border border-slate-700">
+                            <strong class="text-white font-cinzel">1. Varna (1 Point):</strong> Spiritual development and ego compatibility between partners.
+                        </li>
+                        <li class="bg-slate-900/60 p-3 rounded-xl border border-slate-700">
+                            <strong class="text-white font-cinzel">2. Vashya (2 Points):</strong> Mutual attraction, control, and influence in the relationship.
+                        </li>
+                        <li class="bg-slate-900/60 p-3 rounded-xl border border-slate-700">
+                            <strong class="text-white font-cinzel">3. Tara / Dina (3 Points):</strong> Health, destiny, and well-being synchronization calculated via Nakshatras.
+                        </li>
+                        <li class="bg-slate-900/60 p-3 rounded-xl border border-slate-700">
+                            <strong class="text-white font-cinzel">4. Yoni (4 Points):</strong> Physical compatibility, intimacy, and biological attraction.
+                        </li>
+                        <li class="bg-slate-900/60 p-3 rounded-xl border border-slate-700">
+                            <strong class="text-white font-cinzel">5. Graha Maitri (5 Points):</strong> Psychological harmony, mental compatibility, and friendship based on Moon sign lords.
+                        </li>
+                        <li class="bg-slate-900/60 p-3 rounded-xl border border-slate-700">
+                            <strong class="text-white font-cinzel">6. Gana (6 Points):</strong> Temperament and behavioral nature (Deva, Manushya, Rakshasa).
+                        </li>
+                        <li class="bg-slate-900/60 p-3 rounded-xl border border-slate-700">
+                            <strong class="text-white font-cinzel">7. Bhakoot / Rashi (7 Points):</strong> Emotional bonding, family welfare, and financial prosperity based on relative Rashi positions.
+                        </li>
+                        <li class="bg-slate-900/60 p-3 rounded-xl border border-slate-700">
+                            <strong class="text-white font-cinzel">8. Nadi (8 Points):</strong> Genetic health, pulse compatibility, and progeny well-being. Crucial dosha if matching fails.
+                        </li>
+                    </ul>
+                </div>
+
+                <div class="space-y-6">
+                    <div class="bg-slate-800/90 rounded-2xl gold-border p-6 shadow-xl space-y-4">
+                        <h3 class="font-cinzel text-xl font-bold text-amber-400 flex items-center">
+                            <i class="fa-solid fa-award mr-3 text-amber-500"></i>Gun Milan Score Interpretation
+                        </h3>
+                        <div class="space-y-3 text-sm text-slate-300">
+                            <div class="flex items-start space-x-3 bg-emerald-950/30 p-3 rounded-xl border border-emerald-500/30">
+                                <div class="text-emerald-400 font-bold text-base">28 - 36</div>
+                                <div>
+                                    <div class="text-white font-semibold">Excellent Match</div>
+                                    <div class="text-xs text-slate-400">Highly auspicious matching with strong harmony across all life spheres.</div>
+                                </div>
+                            </div>
+                            <div class="flex items-start space-x-3 bg-blue-950/30 p-3 rounded-xl border border-blue-500/30">
+                                <div class="text-blue-400 font-bold text-base">21 - 27</div>
+                                <div>
+                                    <div class="text-white font-semibold">Good Match</div>
+                                    <div class="text-xs text-slate-400">Very favorable compatibility. Minor differences are easily balanced.</div>
+                                </div>
+                            </div>
+                            <div class="flex items-start space-x-3 bg-amber-950/30 p-3 rounded-xl border border-amber-500/30">
+                                <div class="text-amber-400 font-bold text-base">18 - 20</div>
+                                <div>
+                                    <div class="text-white font-semibold">Average / Acceptable Match</div>
+                                    <div class="text-xs text-slate-400">Acceptable matching threshold according to traditional texts. Requires mutual understanding.</div>
+                                </div>
+                            </div>
+                            <div class="flex items-start space-x-3 bg-rose-950/30 p-3 rounded-xl border border-rose-500/30">
+                                <div class="text-rose-400 font-bold text-base">Below 18</div>
+                                <div>
+                                    <div class="text-white font-semibold">Not Recommended</div>
+                                    <div class="text-xs text-slate-400">Low score or severe Nadi/Bhakoot doshas present. Detailed astrological consultation recommended.</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="bg-slate-800/90 rounded-2xl gold-border p-6 shadow-xl space-y-3">
+                        <h3 class="font-cinzel text-lg font-bold text-amber-400">About the 27 Nakshatras</h3>
+                        <p class="text-xs text-slate-300 leading-relaxed">
+                            The Hindu zodiac is divided into 27 lunar mansions (Nakshatras) starting from Ashwini and ending with Revati. Each Nakshatra spans 13°20' of the zodiac and is further divided into 4 quarters or Padas (3°20' each), which determine the Moon sign (Rashi) and its exact energetic quarter.
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <footer class="bg-slate-950 border-t border-slate-800 py-6 mt-auto">
+        <div class="max-w-7xl mx-auto px-4 text-center text-xs text-slate-500 space-y-1">
+            <p>Vedic Astrology Kundali Gun Milan & Nakshatra Explorer • Traditional Calculations</p>
+            <p class="text-amber-600/70">Designed for harmonious Vedic matchmaking and astrological exploration.</p>
+        </div>
+    </footer>
+
+    <script>
+        const NAKSHATRAS = [
+            { id: 0, name: "Ashwini", rashi: "Mesha (Aries)", lord: "Ketu", gana: "Deva", yoni: "Horse", varna: "Kshatriya", element: "Fire" },
+            { id: 1, name: "Bharani", rashi: "Mesha (Aries)", lord: "Venus", gana: "Manushya", yoni: "Elephant", varna: "Kshatriya", element: "Fire" },
+            { id: 2, name: "Krittika", rashi: "Mesha/Vrishabha", lord: "Sun", gana: "Rakshasa", yoni: "Sheep", varna: "Brahmin", element: "Fire/Earth" },
+            { id: 3, name: "Rohini", rashi: "Vrishabha (Taurus)", lord: "Moon", gana: "Manushya", yoni: "Serpent", varna: "Vaishya", element: "Earth" },
+            { id: 4, name: "Mrigashira", rashi: "Vrishabha/Mithuna", lord: "Mars", gana: "Deva", yoni: "Serpent", varna: "Shudra", element: "Earth/Air" },
+            { id: 5, name: "Ardra", rashi: "Mithuna (Gemini)", lord: "Rahu", gana: "Manushya", yoni: "Dog", varna: "Shudra", element: "Air" },
+            { id: 6, name: "Punarvasu", rashi: "Mithuna/Karka", lord: "Jupiter", gana: "Deva", yoni: "Cat", varna: "Vaishya", element: "Air/Water" },
+            { id: 7, name: "Pushya", rashi: "Karka (Cancer)", lord: "Saturn", gana: "Deva", yoni: "Goat", varna: "Kshatriya", element: "Water" },
+            { id: 8, name: "Ashlesha", rashi: "Karka (Cancer)", lord: "Mercury", gana: "Rakshasa", yoni: "Cat", varna: "Mlechchha", element: "Water" },
+            { id: 9, name: "Magha", rashi: "Simha (Leo)", lord: "Ketu", gana: "Rakshasa", yoni: "Rat", varna: "Shudra", element: "Fire" },
+            { id: 10, name: "Purva Phalguni", rashi: "Simha (Leo)", lord: "Venus", gana: "Manushya", yoni: "Rat", varna: "Brahmin", element: "Fire" },
+            { id: 11, name: "Uttara Phalguni", rashi: "Simha/Kanya", lord: "Sun", gana: "Manushya", yoni: "Cow", varna: "Kshatriya", element: "Fire/Earth" },
+            { id: 12, name: "Hasta", rashi: "Kanya (Virgo)", lord: "Moon", gana: "Deva", yoni: "Buffalo", varna: "Vaishya", element: "Earth" },
+            { id: 13, name: "Chitra", rashi: "Kanya/Tula", lord: "Mars", gana: "Rakshasa", yoni: "Tiger", varna: "Shudra", element: "Earth/Air" },
+            { id: 14, name: "Swati", rashi: "Tula (Libra)", lord: "Rahu", gana: "Deva", yoni: "Buffalo", varna: "Shudra", element: "Air" },
+            { id: 15, name: "Vishakha", rashi: "Tula/Vrishchika", lord: "Jupiter", gana: "Rakshasa", yoni: "Tiger", varna: "Mlechchha", element: "Air/Water" },
+            { id: 16, name: "Anuradha", rashi: "Vrishchika (Scorpio)", lord: "Saturn", gana: "Deva", yoni: "Deer", varna: "Shudra", element: "Water" },
+            { id: 17, name: "Jyeshtha", rashi: "Vrishchika (Scorpio)", lord: "Mercury", gana: "Rakshasa", yoni: "Deer", varna: "Brahmin", element: "Water" },
+            { id: 18, name: "Moola", rashi: "Dhanu (Sagittarius)", lord: "Ketu", gana: "Rakshasa", yoni: "Dog", varna: "Kshatriya", element: "Fire" },
+            { id: 19, name: "Purva Ashadha", rashi: "Dhanu (Sagittarius)", lord: "Venus", gana: "Manushya", yoni: "Monkey", varna: "Brahmin", element: "Fire" },
+            { id: 20, name: "Uttara Ashadha", rashi: "Dhanu/Makara", lord: "Sun", gana: "Manushya", yoni: "Mongoose", varna: "Kshatriya", element: "Fire/Earth" },
+            { id: 21, name: "Shravana", rashi: "Makara (Capricorn)", lord: "Moon", gana: "Deva", yoni: "Monkey", varna: "Vaishya", element: "Earth" },
+            { id: 22, name: "Dhanishta", rashi: "Makara/Kumbha", lord: "Mars", gana: "Rakshasa", yoni: "Lion", varna: "Shudra", element: "Earth/Air" },
+            { id: 23, name: "Shatabhisha", rashi: "Kumbha (Aquarius)", lord: "Rahu", gana: "Rakshasa", yoni: "Horse", varna: "Shudra", element: "Air" },
+            { id: 24, name: "Purva Bhadrapada", rashi: "Kumbha/Meena", lord: "Jupiter", gana: "Manushya", yoni: "Lion", varna: "Brahmin", element: "Air/Water" },
+            { id: 25, name: "Uttara Bhadrapada", rashi: "Meena (Pisces)", lord: "Saturn", gana: "Manushya", yoni: "Cow", varna: "Kshatriya", element: "Water" },
+            { id: 26, name: "Revati", rashi: "Meena (Pisces)", lord: "Mercury", gana: "Deva", yoni: "Elephant", varna: "Shudra", element: "Water" }
+        ];
+
+        // Rashi mappings for 27 nakshatras (approximate distribution by quarters)
+        function getNakshatraRashi(nakIndex, pada) {
+            const rashis = [
+                "Mesha", "Mesha", "Mesha", "Mesha", // Ashwini 1-4
+                "Mesha", "Mesha", "Vrishabha", "Vrishabha", // Bharani
+                "Vrishabha", "Vrishabha", "Vrishabha", "Vrishabha", // Krittika
+                "Vrishabha", "Vrishabha", "Vrishabha", "Vrishabha", // Rohini
+                "Vrishabha", "Mithuna", "Mithuna", "Mithuna", // Mrigashira
+                "Mithuna", "Mithuna", "Mithuna", "Mithuna", // Ardra
+                "Mithuna", "Karka", "Karka", "Karka", // Punarvasu
+                "Karka", "Karka", "Karka", "Karka", // Pushya
+                "Karka", "Karka", "Karka", "Karka", // Ashlesha
+                "Simha", "Simha", "Simha", "Simha", // Magha
+                "Simha", "Simha", "Simha", "Simha", // P.Phalguni
+                "Simha", "Kanya", "Kanya", "Kanya", // U.Phalguni
+                "Kanya", "Kanya", "Kanya", "Kanya", // Hasta
+                "Kanya", "Kanya", "Tula", "Tula", // Chitra
+                "Tula", "Tula", "Tula", "Tula", // Swati
+                "Tula", "Tula", "Vrishchika", "Vrishchika", // Vishakha
+                "Vrishchika", "Vrishchika", "Vrishchika", "Vrishchika", // Anuradha
+                "Vrishchika", "Vrishchika", "Vrishchika", "Vrishchika", // Jyeshtha
+                "Dhanu", "Dhanu", "Dhanu", "Dhanu", // Moola
+                "Dhanu", "Dhanu", "Dhanu", "Dhanu", // P.Ashadha
+                "Dhanu", "Makara", "Makara", "Makara", // U.Ashadha
+                "Makara", "Makara", "Makara", "Makara", // Shravana
+                "Makara", "Makara", "Kumbha", "Kumbha", // Dhanishta
+                "Kumbha", "Kumbha", "Kumbha", "Kumbha", // Shatabhisha
+                "Kumbha", "Kumbha", "Meena", "Meena", // P.Bhadrapada
+                "Meena", "Meena", "Meena", "Meena", // U.Bhadrapada
+                "Meena", "Meena", "Meena", "Meena"  // Revati
+            ];
+            const idx = (nakIndex * 4) + (pada - 1);
+            return rashis[idx] || "Mesha";
+        }
+
+        const RASHI_IDS = {
+            "Mesha": 1, "Vrishabha": 2, "Mithuna": 3, "Karka": 4,
+            "Simha": 5, "Kanya": 6, "Tula": 7, "Vrishchika": 8,
+            "Dhanu": 9, "Makara": 10, "Kumbha": 11, "Meena": 12
+        };
+
+        window.addEventListener('DOMContentLoaded', () => {
+            populateSelects();
+            renderMatrixTable();
+            updateSummaries();
+        });
+
+        function populateSelects() {
+            const boySelect = document.getElementById('boy-nakshatra');
+            const girlSelect = document.getElementById('girl-nakshatra');
+            
+            NAKSHATRAS.forEach((n, idx) => {
+                const opt1 = document.createElement('option');
+                opt1.value = idx;
+                opt1.text = `${idx + 1}. ${n.name} (${n.rashi})`;
+                boySelect.appendChild(opt1);
+
+                const opt2 = document.createElement('option');
+                opt2.value = idx;
+                opt2.text = `${idx + 1}. ${n.name} (${n.rashi})`;
+                girlSelect.appendChild(opt2);
+            });
+            boySelect.value = 0;
+            girlSelect.value = 3; // Rohini default for nice demo
+            updatePadOptions('boy');
+            updatePadOptions('girl');
+        }
+
+        function updatePadOptions(gender) {
+            updateSummaries();
+        }
+
+        function updateSummaries() {
+            const bNak = parseInt(document.getElementById('boy-nakshatra').value);
+            const bPad = parseInt(document.getElementById('boy-pada').value);
+            const gNak = parseInt(document.getElementById('girl-nakshatra').value);
+            const gPad = parseInt(document.getElementById('girl-pada').value);
+
+            const bData = NAKSHATRAS[bNak];
+            const gData = NAKSHATRAS[gNak];
+
+            const bRashi = getNakshatraRashi(bNak, bPad);
+            const gRashi = getNakshatraRashi(gNak, gPad);
+
+            document.getElementById('boy-info-summary').innerText = `Rashi: ${bRashi} | Lord: ${bData.lord}`;
+            document.getElementById('boy-gana-summary').innerText = `${bData.gana} Gana`;
+
+            document.getElementById('girl-info-summary').innerText = `Rashi: ${gRashi} | Lord: ${gData.lord}`;
+            document.getElementById('girl-gana-summary').innerText = `${gData.gana} Gana`;
+        }
+
+        function switchTab(tabId) {
+            ['calculator', 'matrix', 'guide'].forEach(t => {
+                document.getElementById(`tab-${t}`).classList.add('hidden');
+                document.getElementById(`tab-btn-${t}`).className = "px-4 py-2 rounded-lg text-sm font-medium transition-all text-slate-300 hover:text-white";
+            });
+            document.getElementById(`tab-${tabId}`).classList.remove('hidden');
+            document.getElementById(`tab-btn-${tabId}`).className = "px-4 py-2 rounded-lg text-sm font-medium transition-all bg-amber-600 text-white shadow-md";
+            if(tabId === 'matrix') {
+                renderMatrixTable();
+            }
+        }
+
+        function calculateGunMilan() {
+            updateSummaries();
+            const bNak = parseInt(document.getElementById('boy-nakshatra').value);
+            const bPad = parseInt(document.getElementById('boy-pada').value);
+            const gNak = parseInt(document.getElementById('girl-nakshatra').value);
+            const gPad = parseInt(document.getElementById('girl-pada').value);
+
+            const bData = NAKSHATRAS[bNak];
+            const gData = NAKSHATRAS[gNak];
+            const bRashi = getNakshatraRashi(bNak, bPad);
+            const gRashi = getNakshatraRashi(gNak, gPad);
+
+            // 1. Varna (1 Point)
+            let varnaScore = 0;
+            const varnaHierarchy = { "Brahmin": 4, "Kshatriya": 3, "Vaishya": 2, "Shudra": 1, "Mlechchha": 1 };
+            const bV = varnaHierarchy[bData.varna] || 1;
+            const gV = varnaHierarchy[gData.varna] || 1;
+            if (bV >= gV) varnaScore = 1;
+            else varnaScore = 0.5; // lenient partial
+
+            // 2. Vashya (2 Points)
+            let vashyaScore = 2;
+            if (bData.rashi === gData.rashi) vashyaScore = 2;
+            else vashyaScore = 1; // standard rule approximation
+
+            // 3. Tara (3 Points)
+            let taraScore = 3;
+            let diff = Math.abs(bNak - gNak) % 9;
+            if ([2, 4, 6, 8].includes(diff)) taraScore = 0;
+            else if ([1, 3, 5, 7].includes(diff)) taraScore = 1.5;
+            else taraScore = 3;
+
+            // 4. Yoni (4 Points)
+            let yoniScore = 4;
+            if (bData.yoni === gData.yoni) yoniScore = 4;
+            else {
+                // Enemies yoni check or default
+                yoniScore = 2;
+            }
+
+            // 5. Graha Maitri (5 Points)
+            let maitriScore = 5;
+            const lords = ["Sun", "Moon", "Mars", "Mercury", "Jupiter", "Venus", "Saturn", "Rahu", "Ketu"];
+            if (bData.lord === gData.lord) maitriScore = 5;
+            else maitriScore = 3;
+
+            // 6. Gana (6 Points)
+            let ganaScore = 6;
+            if (bData.gana === gData.gana) ganaScore = 6;
+            else if ((bData.gana === "Deva" && gData.gana === "Manushya") || (bData.gana === "Manushya" && gData.gana === "Deva")) ganaScore = 5;
+            else if (bData.gana === "Rakshasa" || gData.gana === "Rakshasa") ganaScore = 1;
+            else ganaScore = 0;
+
+            // 7. Bhakoot (7 Points)
+            let bhakootScore = 7;
+            const bRId = RASHI_IDS[bRashi] || 1;
+            const gRId = RASHI_IDS[gRashi] || 1;
+            let rashiDiff = Math.abs(bRId - gRId) + 1;
+            if ([2, 6, 8, 12].includes(rashiDiff)) {
+                bhakootScore = 0; // Bhakoot dosha
+            } else {
+                bhakootScore = 7;
+            }
+
+            // 8. Nadi (8 Points)
+            let nadiScore = 8;
+            // Simplified Nadi check based on Nakshatra index modulo 3 (Adi, Madhya, Antya)
+            let bNadi = bNak % 3;
+            let gNadi = gNak % 3;
+            if (bNadi === gNadi) {
+                nadiScore = 0; // Nadi Dosha
+            } else {
+                nadiScore = 8;
+            }
+
+            const total = varnaScore + vashyaScore + taraScore + yoniScore + maitriScore + ganaScore + bhakootScore + nadiScore;
+            
+            displayResults({
+                total: parseFloat(total.toFixed(1)),
+                varna: { score: varnaScore, max: 1, name: "Varna", desc: "Spiritual & Ego harmony" },
+                vashya: { score: vashyaScore, max: 2, name: "Vashya", desc: "Mutual attraction & control" },
+                tara: { score: taraScore, max: 3, name: "Tara (Dina)", desc: "Health & destiny synchronization" },
+                yoni: { score: yoniScore, max: 4, name: "Yoni", desc: "Physical & intimate compatibility" },
+                maitri: { score: maitriScore, max: 5, name: "Graha Maitri", desc: "Mental & psychological friendship" },
+                gana: { score: ganaScore, max: 6, name: "Gana", desc: "Temperament & behavioral nature" },
+                bhakoot: { score: bhakootScore, max: 7, name: "Bhakoot", desc: "Emotional bonding & family welfare" },
+                nadi: { score: nadiScore, max: 8, name: "Nadi", desc: "Genetic health & pulse compatibility" }
+            });
+        }
+
+        function displayResults(data) {
+            document.getElementById('results-container').classList.remove('hidden');
+            document.getElementById('total-score').innerText = data.total;
+
+            const badge = document.getElementById('score-badge');
+            const verdict = document.getElementById('compatibility-verdict');
+
+            if (data.total >= 28) {
+                badge.className = "px-4 py-2 rounded-xl text-xs font-bold uppercase tracking-wider bg-emerald-500/20 text-emerald-400 border border-emerald-500/40";
+                badge.innerText = "Excellent Match";
+                verdict.innerText = "This is an exceptionally auspicious Kundali match. The high score indicates deep spiritual, mental, and physical harmony.";
+            } else if (data.total >= 21) {
+                badge.className = "px-4 py-2 rounded-xl text-xs font-bold uppercase tracking-wider bg-blue-500/20 text-blue-400 border border-blue-500/40";
+                badge.innerText = "Good Match";
+                verdict.innerText = "Favorable compatibility. Most Kootas align well, ensuring a stable and supportive lifelong partnership.";
+            } else if (data.total >= 18) {
+                badge.className = "px-4 py-2 rounded-xl text-xs font-bold uppercase tracking-wider bg-amber-500/20 text-amber-400 border border-amber-500/40";
+                badge.innerText = "Acceptable Match";
+                verdict.innerText = "Meets the standard Vedic threshold. Mutual adjustments and understanding will lead to a successful relationship.";
+            } else {
+                badge.className = "px-4 py-2 rounded-xl text-xs font-bold uppercase tracking-wider bg-rose-500/20 text-rose-400 border border-rose-500/40";
+                badge.innerText = "Low Score / Dosha";
+                verdict.innerText = "Score is below 18 or critical Nadi/Bhakoot doshas are present. Detailed astrological consultation is recommended.";
+            }
+
+            const grid = document.getElementById('kootas-grid');
+            grid.innerHTML = '';
+
+            const kootasArr = [data.varna, data.vashya, data.tara, data.yoni, data.maitri, data.gana, data.bhakoot, data.nadi];
+            kootasArr.forEach(k => {
+                const pct = (k.score / k.max) * 100;
+                let colorClass = pct === 100 ? "text-emerald-400 bg-emerald-950/30 border-emerald-500/30" : (pct >= 50 ? "text-amber-400 bg-amber-950/30 border-amber-500/30" : "text-rose-400 bg-rose-950/30 border-rose-500/30");
+                
+                const card = document.createElement('div');
+                card.className = `p-4 rounded-xl border ${colorClass} space-y-2 flex flex-col justify-between`;
+                card.innerHTML = `
+                    <div>
+                        <div class="flex justify-between items-center mb-1">
+                            <span class="font-cinzel font-bold text-white text-sm">${k.name}</span>
+                            <span class="text-xs font-bold">${k.score} / ${k.max}</span>
+                        </div>
+                        <p class="text-xs text-slate-300">${k.desc}</p>
+                    </div>
+                    <div class="w-full bg-slate-900 rounded-full h-1.5 mt-2 overflow-hidden">
+                        <div class="h-full rounded-full ${pct === 100 ? 'bg-emerald-500' : (pct >= 50 ? 'bg-amber-500' : 'bg-rose-500')}" style="width: ${pct}%"></div>
+                    </div>
+                `;
+                grid.appendChild(card);
+            });
+
+            document.getElementById('results-container').scrollIntoView({ behavior: 'smooth' });
+        }
+
+        function renderMatrixTable() {
+            const table = document.getElementById('nakshatra-matrix-table');
+            let html = `<thead><tr class="bg-slate-950 text-amber-400 border-b border-slate-700">`;
+            html += `<th class="p-3 sticky left-0 bg-slate-950 z-10 border-r border-slate-700">Boy \\ Girl</th>`;
+            
+            NAKSHATRAS.forEach((n, idx) => {
+                html += `<th class="p-2 text-center font-normal whitespace-nowrap px-3" title="${n.name}">${n.name.substring(0, 4)}.</th>`;
+            });
+            html += `</tr></thead><tbody>`;
+
+            NAKSHATRAS.forEach((bNak, bIdx) => {
+                html += `<tr class="border-b border-slate-800 hover:bg-slate-800/40">`;
+                html += `<th class="p-3 sticky left-0 bg-slate-900 z-10 font-medium text-amber-300 border-r border-slate-700 whitespace-nowrap">${bIdx + 1}. ${bNak.name}</th>`;
+
+                NAKSHATRAS.forEach((gNak, gIdx) => {
+                    // Compute Tara points for cell (0, 1.5, 3)
+                    let diff = Math.abs(bIdx - gIdx) % 9;
+                    let pts = 3;
+                    if ([2, 4, 6, 8].includes(diff)) pts = 0;
+                    else if ([1, 3, 5, 7].includes(diff)) pts = 1.5;
+
+                    let bgCol = pts === 3 ? "bg-emerald-950/40 text-emerald-400 hover:bg-emerald-900/60" : (pts === 1.5 ? "bg-amber-950/40 text-amber-400 hover:bg-amber-900/60" : "bg-rose-950/40 text-rose-400 hover:bg-rose-900/60");
+
+                    html += `<td class="p-2 text-center cursor-pointer border border-slate-800 transition ${bgCol}" onclick="showMatrixCellDetail(${bIdx}, ${gIdx}, ${pts})">${pts}</td>`;
+                });
+                html += `</tr>`;
+            });
+            html += `</tbody>`;
+            table.innerHTML = html;
+        }
+
+        function showMatrixCellDetail(bIdx, gIdx, pts) {
+            const b = NAKSHATRAS[bIdx];
+            const g = NAKSHATRAS[gIdx];
+
+            document.getElementById('matrix-detail-title').innerText = `Boy: ${b.name} (${b.rashi}) × Girl: ${g.name} (${g.rashi})`;
+            
+            let statusText = pts === 3 ? "Auspicious Tara (Compatible)" : (pts === 1.5 ? "Moderate Tara Compatibility" : "Challenging Tara (Vadha Nakshatra warning)");
+
+            const content = document.getElementById('matrix-detail-content');
+            content.innerHTML = `
+                <div class="bg-slate-900/80 p-4 rounded-xl border border-slate-700 space-y-1">
+                    <span class="text-xs text-slate-400 uppercase">Tara Points</span>
+                    <div class="text-2xl font-bold font-cinzel text-amber-400">${pts} / 3.0</div>
+                    <div class="text-xs text-slate-300">${statusText}</div>
+                </div>
+                <div class="bg-slate-900/80 p-4 rounded-xl border border-slate-700 space-y-1">
+                    <span class="text-xs text-slate-400 uppercase">Groom Details</span>
+                    <div class="font-semibold text-white">${b.name} (${b.gana} Gana)</div>
+                    <div class="text-xs text-slate-400">Lord: ${b.lord} | Yoni: ${b.yoni}</div>
+                </div>
+                <div class="bg-slate-900/80 p-4 rounded-xl border border-slate-700 space-y-1">
+                    <span class="text-xs text-slate-400 uppercase">Bride Details</span>
+                    <div class="font-semibold text-white">${g.name} (${g.gana} Gana)</div>
+                    <div class="text-xs text-slate-400">Lord: ${g.lord} | Yoni: ${g.yoni}</div>
+                </div>
+            `;
+
+            document.getElementById('matrix-detail-card').classList.remove('hidden');
+            document.getElementById('matrix-detail-card').scrollIntoView({ behavior: 'smooth' });
+        }
+
+        function closeMatrixDetail() {
+            document.getElementById('matrix-detail-card').classList.add('hidden');
+        }
+    </script>
+</body>
+</html>

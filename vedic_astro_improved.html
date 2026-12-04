@@ -1,0 +1,454 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Vedic Astro — D1 D9 D3 D10 D60 · Ashtakavarga · Shadbala</title>
+<style>
+  :root{
+    --gold:#d4af37; --gold-dim:#9a7f2a; --bg:#070a14; --panel:rgba(17,21,38,.86);
+    --line:#2b3149; --txt:#e8e6df; --sub:#9aa0b5;
+  }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  body{font-family:'Segoe UI',system-ui,sans-serif; background:var(--bg); color:var(--txt); min-height:100vh;}
+  #bg{position:fixed; inset:0; width:100%; height:100%; z-index:0;}
+  .wrap{position:relative; z-index:1; max-width:1080px; margin:0 auto; padding:24px 16px 60px;}
+  h1{font-size:26px; font-weight:600; letter-spacing:.5px;}
+  h1 .g{color:var(--gold);}
+  .sub{color:var(--sub); font-size:13px; margin-top:4px;}
+  .card{background:var(--panel); border:1px solid var(--line); border-radius:14px; padding:18px; margin-top:16px; backdrop-filter:blur(6px);}
+  .grid{display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:12px;}
+  label{display:block; font-size:12px; color:var(--sub); margin-bottom:4px;}
+  input,select{width:100%; background:#0d1120; border:1px solid var(--line); color:var(--txt); border-radius:8px; padding:9px 10px; font-size:14px; outline:none;}
+  input:focus{border-color:var(--gold-dim);}
+  button{cursor:pointer; border:none; border-radius:8px; padding:10px 18px; font-size:14px; font-weight:600; background:linear-gradient(135deg,#e6c455,#b8912e); color:#1a1503; transition:transform .1s, box-shadow .2s;}
+  button:hover{transform:translateY(-1px); box-shadow:0 4px 18px rgba(212,175,55,.35);}
+  button.ghost{background:transparent; border:1px solid var(--line); color:var(--sub); font-weight:400;}
+  #status{font-size:13px; color:var(--gold); margin-top:10px; min-height:18px;}
+  .tabs{display:flex; flex-wrap:wrap; gap:8px; margin-top:4px;}
+  .tab{background:#0d1120; border:1px solid var(--line); color:var(--sub); border-radius:999px; padding:8px 16px; font-size:13px;}
+  .tab.active{color:#1a1503; background:linear-gradient(135deg,#e6c455,#b8912e); border-color:transparent; font-weight:600;}
+  .tab:hover{transform:none;}
+  table{width:100%; border-collapse:collapse; font-size:13px; margin-top:8px;}
+  th,td{border:1px solid var(--line); padding:7px 8px; text-align:center;}
+  th{background:#121730; color:var(--gold); font-weight:600;}
+  td.sig{font-size:16px;}
+  .chart-flex{display:flex; flex-wrap:wrap; gap:24px; align-items:flex-start;}
+  .chart-title{font-size:16px; font-weight:600; color:var(--gold); margin-bottom:4px;}
+  .chart-note{font-size:12px; color:var(--sub); margin-bottom:8px; max-width:340px;}
+  .av-hot{background:rgba(212,175,55,.28)!important;}
+  .av-mid{background:rgba(212,175,55,.10);}
+  .bar-row{display:flex; align-items:center; gap:8px; margin:5px 0; font-size:13px;}
+  .bar-row .nm{width:70px; color:var(--sub);}
+  .bar-row .tr{flex:1; background:#0d1120; border-radius:5px; height:14px; position:relative; overflow:hidden;}
+  .bar-row .fl{height:100%; background:linear-gradient(90deg,#8a6d1f,#e6c455);}
+  .bar-row .vl{width:64px; text-align:right; font-variant-numeric:tabular-nums;}
+  .ok{color:#7ddb8a;} .bad{color:#ef7d7d;}
+  .hidden{display:none;}
+  .foot{font-size:11px; color:var(--sub); margin-top:14px; line-height:1.6;}
+  .pill{display:inline-block; background:#121730; border:1px solid var(--line); border-radius:999px; padding:3px 10px; font-size:12px; color:var(--sub); margin:2px 4px 2px 0;}
+
+/* Improved responsive design */
+:root{--gold:#edcb78;--gold-dim:#bd9847;--panel:rgba(18,24,43,.92);--line:#353d59;--txt:#f4f0e8;--sub:#b1b8cb}
+body{line-height:1.55}.wrap{max-width:1180px;padding:34px 20px 72px}
+h1{font-size:clamp(28px,4vw,40px);letter-spacing:-.7px}.sub{font-size:14px;line-height:1.6}
+.card{border-radius:19px;padding:clamp(18px,3vw,28px);margin-top:22px;box-shadow:0 18px 50px rgba(0,0,0,.18)}
+.grid{grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:16px}
+label{font-weight:600;margin-bottom:7px}input,select{min-height:44px;padding:11px 13px;border-radius:10px;background:#10162a}
+input:focus,button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+button{min-height:44px;border-radius:10px}.tab{min-height:40px}
+.chart-title{font-size:18px;margin-bottom:8px}.chart-note{max-width:650px;line-height:1.6}
+th,td{padding:10px 12px}tr:hover td{background:rgba(237,203,120,.05)}
+@media(max-width:600px){.wrap{padding:20px 12px 50px}.tabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.tab{padding:8px 5px;font-size:12px}}
+</style>
+</head>
+<body>
+<canvas id="bg"></canvas>
+<div class="wrap">
+  <h1>✦ Vedic <span class="g">Astro</span> Engine</h1>
+  <div class="sub">D1 · D9 · D3 · D10 · D60 varga charts — Sarvashtakavarga — Shadbala — Lahiri ayanamsa</div>
+
+  <div class="card">
+    <div class="grid">
+      <div><label>Name (optional)</label><input id="nm" placeholder="Native"></div>
+      <div><label>Date of birth</label><input id="dt" type="date" value="1990-06-15"></div>
+      <div><label>Time (24h)</label><input id="tm" type="time" value="06:30"></div>
+      <div><label>UTC offset (birth place)</label><input id="tz" type="number" step="0.25" value="5.5"></div>
+      <div><label>Place (city, country)</label><input id="plc" value="New Delhi, India"></div>
+      <div hidden><label>Geocode API key</label><input id="key" placeholder="Enter geocoding API key" value="672decda03678415891680qzl9960e5" autocomplete="off"></div>
+    </div>
+    <div style="margin-top:14px; display:flex; gap:10px; flex-wrap:wrap;">
+      <button onclick="run(true)">⟿ Geocode &amp; compute</button>
+      <button class="ghost" onclick="run(false)">Compute with lat/lon</button>
+      <span style="align-self:center; font-size:12px; color:var(--sub);">lat/lon auto-filled after geocode; override manually if known</span>
+    </div>
+    <div style="display:flex; gap:12px; margin-top:12px;">
+      <div style="flex:1;"><label>Latitude</label><input id="lat" placeholder="28.6139"></div>
+      <div style="flex:1;"><label>Longitude</label><input id="lon" placeholder="77.2090"></div>
+    </div>
+    <div id="status" role="status" aria-live="polite"></div>
+  </div>
+
+  <div id="out" class="hidden">
+    <div class="card">
+      <div class="chart-title" id="hdrName">Planetary positions (sidereal · Lahiri)</div>
+      <div id="pills"></div>
+      <div style="overflow-x:auto;"><table id="planets"></table></div>
+    </div>
+
+    <div class="card">
+      <div class="tabs">
+        <button class="tab active" data-t="d1" onclick="showTab('d1',this)">D1 Rasi</button>
+        <button class="tab" data-t="d9" onclick="showTab('d9',this)">D9 Navamsa</button>
+        <button class="tab" data-t="d3" onclick="showTab('d3',this)">D3 Drekkana</button>
+        <button class="tab" data-t="d10" onclick="showTab('d10',this)">D10 Dasamsa</button>
+        <button class="tab" data-t="d60" onclick="showTab('d60',this)">D60 Shashtiamsa</button>
+        <button class="tab" data-t="av" onclick="showTab('av',this)">Ashtakavarga</button>
+        <button class="tab" data-t="sb" onclick="showTab('sb',this)">Shadbala</button>
+      </div>
+      <div id="pane" style="margin-top:16px;"></div>
+    </div>
+
+    <div class="foot">
+      Approximation notice: Shadbala uses standard formulas with simplified Kala-Bala & Chesta-Bala; Ashtakavarga uses the classical Parashari bindu tables.
+      Ephemeris: Swiss Ephemeris (Moshier) via CDN · Geocoding: geocode.maps.co.
+      Divisional meanings — D9: marriage/dharma · D3: siblings/courage · D10: career/status · D60: past-life karmas.
+    </div>
+  </div>
+</div>
+
+<script src="/swiss.js"></script>
+<script>
+/* ================= WebGL starfield + zodiac ring ================= */
+(function(){
+  const cv=document.getElementById('bg'), gl=cv.getContext('webgl');
+  if(!gl) return;
+  function rs(){cv.width=innerWidth; cv.height=innerHeight; gl.viewport(0,0,cv.width,cv.height);}
+  addEventListener('resize',rs); rs();
+  const vs=`attribute vec2 p;void main(){gl_Position=vec4(p,0.,1.);}`;
+  const fs=`precision mediump float;uniform float t;uniform vec2 r;
+  float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+  void main(){
+    vec2 uv=gl_FragCoord.xy/r; vec3 c=vec3(0.012,0.016,0.04);
+    vec2 g=gl_FragCoord.xy/2.2; vec2 id=floor(g); float hs=h(id);
+    if(hs>0.9965){vec2 f=fract(g)-0.5; float d=length(f);
+      float tw=0.55+0.45*sin(t*(1.5+h(id+7.0)*3.0)+hs*90.0);
+      c+=smoothstep(0.55,0.0,d)*tw*(0.35+0.65*h(id+3.0))*vec3(0.9,0.92,1.0);}
+    vec2 p=uv-0.5; p.x*=r.x/r.y; float rad=length(p);
+    float ring=smoothstep(0.012,0.0,abs(rad-0.46))*0.14;
+    float ang=atan(p.y,p.x)+t*0.02;
+    float ticks=step(0.965,fract(ang/6.28318*12.0))*smoothstep(0.02,0.0,abs(rad-0.46))*0.35;
+    c+=vec3(0.83,0.686,0.216)*(ring+ticks*0.5);
+    float glow=smoothstep(0.7,0.0,rad)*0.06; c+=vec3(0.35,0.3,0.5)*glow;
+    gl_FragColor=vec4(c,1.0);}`;
+  function sh(t,s){const o=gl.createShader(t);gl.shaderSource(o,s);gl.compileShader(o);return o;}
+  const pr=gl.createProgram();gl.attachShader(pr,sh(gl.VERTEX_SHADER,vs));gl.attachShader(pr,sh(gl.FRAGMENT_SHADER,fs));
+  gl.linkProgram(pr);gl.useProgram(pr);
+  const b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);
+  gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);
+  const lp=gl.getAttribLocation(pr,'p');gl.enableVertexAttribArray(lp);gl.vertexAttribPointer(lp,2,gl.FLOAT,false,0,0);
+  const ut=gl.getUniformLocation(pr,'t'), ur=gl.getUniformLocation(pr,'r');
+  (function loop(ts){gl.uniform1f(ut,ts*0.001);gl.uniform2f(ur,cv.width,cv.height);
+    gl.drawArrays(gl.TRIANGLES,0,3);requestAnimationFrame(loop);})(0);
+})();
+
+/* ================= Astrology core ================= */
+const ZG=['♈','♉','♊','♋','♌','♍','♎','♏','♐','♑','♒','♓'];
+const ZN=['Aries','Taurus','Gemini','Cancer','Leo','Virgo','Libra','Scorpio','Sagittarius','Capricorn','Aquarius','Pisces'];
+const NAK=['Ashwini','Bharani','Krittika','Rohini','Mrigashira','Ardra','Punarvasu','Pushya','Ashlesha','Magha','Purva Phalguni','Uttara Phalguni','Hasta','Chitra','Swati','Vishakha','Anuradha','Jyeshtha','Mula','Purva Ashadha','Uttara Ashadha','Shravana','Dhanishta','Shatabhisha','Purva Bhadrapada','Uttara Bhadrapada','Revati'];
+const NK_LORD=['Ke','Ve','Su','Mo','Ma','Ra','Ju','Sa','Me'];
+const GLY={Su:'☉',Mo:'☽',Ma:'♂',Me:'☿',Ju:'♃',Ve:'♀',Sa:'♄',Ra:'☊',Ke:'☋'};
+const NAME={Su:'Sun',Mo:'Moon',Ma:'Mars',Me:'Mercury',Ju:'Jupiter',Ve:'Venus',Sa:'Saturn',Ra:'Rahu',Ke:'Ketu'};
+const LORDS=['Ma','Ve','Me','Mo','Su','Me','Ve','Ma','Ju','Sa','Sa','Ju'];
+const EXALT={Su:10,Mo:33,Ma:298,Me:165,Ju:95,Ve:357,Sa:200};
+const MT={Su:4,Mo:1,Ma:0,Me:5,Ju:8,Ve:6,Sa:10};
+const OWN={Su:[4],Mo:[3],Ma:[0,7],Me:[2,5],Ju:[8,11],Ve:[1,6],Sa:[9,10]};
+const FR={Su:['Mo','Ma','Ju'],Mo:['Su','Me'],Ma:['Su','Mo','Ju'],Me:['Su','Ve'],Ju:['Su','Mo','Ma'],Ve:['Me','Sa'],Sa:['Me','Ve']};
+const EN={Su:['Ve','Sa'],Mo:[],Ma:['Me'],Me:['Mo'],Ju:['Me','Ve'],Ve:['Su','Mo'],Sa:['Su','Mo','Ma']};
+const NAIS={Su:60,Mo:51.43,Ve:42.86,Ju:34.29,Me:25.71,Ma:17.14,Sa:8.57};
+const SBN={Su:5,Mo:6,Ma:5,Me:7,Ju:6.5,Ve:5.5,Sa:5};
+
+/* Parashari Ashtakavarga bindu tables: contributor -> signs (1..12 from contributor) receiving a bindu */
+const AV={
+Su:{Su:[1,2,4,7,8,10,11],Mo:[3,6,10,11],Ma:[1,2,4,7,8,10,11],Me:[1,2,4,6,8,10,11],Ju:[1,2,3,4,7,8,10,11],Ve:[1,2,3,4,5,8,9,10,11],Sa:[3,5,6,11],La:[3,6,10,11]},
+Mo:{Su:[3,6,7,8,10,11],Mo:[1,3,6,7,10,11],Ma:[2,3,5,6,9,10,11],Me:[1,3,4,5,7,8,10,11],Ju:[2,5,7,9,11],Ve:[3,4,5,7,9,10,11],Sa:[1,3,6,10,11],La:[3,6,8,11,12]},
+Ma:{Su:[3,5,6,10,11],Mo:[3,6,11],Ma:[1,2,4,7,8,10,11],Me:[3,5,6,11],Ju:[6,10,11,12],Ve:[1,2,3,4,5,8,9,11],Sa:[1,4,7,8,9,10,11],La:[1,3,6,10,11]},
+Me:{Su:[5,6,11,12],Mo:[2,4,6,8,10,11],Ma:[1,2,4,6,8,10,11],Me:[1,3,5,6,9,10,11,12],Ju:[6,8,11,12],Ve:[1,2,3,4,5,8,9,11],Sa:[1,2,4,7,8,9,10,11,12],La:[1,2,4,6,8,10,11]},
+Ju:{Su:[1,2,3,4,7,8,9,10,11],Mo:[2,5,7,9,11],Ma:[2,5,7,9,10,11],Me:[1,2,4,5,6,9,10,11],Ju:[1,2,3,4,5,8,9,10,11],Ve:[2,5,6,9,10,11],Sa:[3,5,6,12],La:[1,2,4,5,6,7,9,10,11]},
+Ve:{Su:[8,11,12],Mo:[1,2,3,4,5,8,9,11,12],Ma:[3,4,6,9,11,12],Me:[3,5,6,9,11],Ju:[5,8,9,10,11],Ve:[1,2,3,4,5,8,9,10,11],Sa:[3,4,5,8,9,10,11],La:[1,2,3,4,5,8,11]},
+Sa:{Su:[1,2,4,7,8,10,11],Mo:[3,6,11],Ma:[3,5,6,10,11],Me:[1,2,4,6,8,9,10,11,12],Ju:[5,6,11,12],Ve:[1,2,3,4,5,8,9,10,11],Sa:[3,5,6,11],La:[1,3,6,10,11]}};
+
+let CH=null;
+
+/* ---------- varga calculations ---------- */
+function d9sign(lon){const s=Math.floor(lon/30),d=lon%30;
+  const st=(s%3===0)?s:(s%3===1)?(s+8)%12:(s+4)%12; return (st+Math.floor(d*9/30))%12;}
+function d3sign(lon){const s=Math.floor(lon/30),d=lon%30; return (s+Math.floor(d/10)*4)%12;}
+function d10sign(lon){const s=Math.floor(lon/30),d=lon%30;
+  const st=(s%2===0)?s:(s+8)%12; return (st+Math.floor(d/3))%12;}
+function d60sign(lon){const s=Math.floor(lon/30),d=lon%30;
+  const st=(s%2===0)?s:(s+8)%12; return (st+Math.floor(d*2))%12;}  // d*2 == /0.5°
+function sapta(lon,which){const s=Math.floor(lon/30),d=lon%30;
+  switch(which){
+    case 0:return s;
+    case 1:{const f=d<15; return (s%2===0)?(f?4:3):(f?3:4);}
+    case 2:return d3sign(lon);
+    case 3:{const st=(s%2===0)?s:(s+6)%12; return (st+Math.floor(d*7/30))%12;}
+    case 4:return d9sign(lon);
+    case 5:return d10sign(lon);
+    case 6:return (s+Math.floor(d*12/30))%12;
+  }}
+
+function dignity(p,vs){
+  const exS=Math.floor(EXALT[p]/30);
+  if(vs===exS) return 45;
+  if(vs===(exS+6)%12) return 0;
+  if(vs===MT[p]) return 30;
+  if(OWN[p].includes(vs)) return 22.5;
+  const L=LORDS[vs];
+  if(FR[p].includes(L)) return 15;
+  if(EN[p].includes(L)) return 3.75;
+  return 7.5;
+}
+function angDist(a,b){let d=Math.abs(a-b)%360; return d>180?360-d:d;}
+function sgn(x){return x<0?-1:1;}
+
+/* ---------- main compute ---------- */
+async function run(doGeocode){
+  const st=document.getElementById('status');
+  try{
+    //if(typeof swisseph==='undefined') throw new Error('Ephemeris library failed to load (check internet/CDN).');
+    let lat=parseFloat(document.getElementById('lat').value), lon=parseFloat(document.getElementById('lon').value);
+    if(doGeocode){
+      const q=document.getElementById('plc').value.trim();
+      const key=document.getElementById('key').value.trim();
+      if(!q||!key) throw new Error('Enter place and API key.');
+      st.textContent='Geocoding "'+q+'" …';
+      const res=await fetch("https://geocode.maps.co/search?q="+encodeURIComponent(q)+"&api_key="+key);
+      if(!res.ok) throw new Error('Geocoding failed: HTTP '+res.status);
+       const j=await res.json();
+      if(!Array.isArray(j)||!j.length) throw new Error('Place not found.');
+      lat=parseFloat(j[0].lat); lon=parseFloat(j[0].lon);
+      document.getElementById('lat').value=lat.toFixed(4);
+      document.getElementById('lon').value=lon.toFixed(4);
+      st.textContent='Found: '+j[0].display_name+'  ('+lat.toFixed(3)+', '+lon.toFixed(3)+')';
+    }
+    if(!Number.isFinite(lat)||!Number.isFinite(lon)||Math.abs(lat)>90||Math.abs(lon)>180) throw new Error('Need valid latitude / longitude.');
+    st.textContent+='  ·  Computing chart …';
+
+    const [y,mo,da]=document.getElementById('dt').value.split('-').map(Number);
+    const [h,mi]=document.getElementById('tm').value.split(':').map(Number);
+    const tz=parseFloat(document.getElementById('tz').value); if(!Number.isFinite(tz)||tz < -12||tz > 14) throw new Error('Invalid UTC offset.');
+    if(typeof swisseph =='undefined')
+		throw new Error('Missing swiss.js ephemeris library.');
+		
+    const sw=swisseph;
+    sw.swe_set_sid_mode(sw.SE_SIDM_LAHIRI,0,0);
+    const jd=sw.swe_utc_time_zone(y,mo,da,h,mi,0,tz);
+    if(jd.error) throw new Error(jd.error);
+    const JD=jd.utcTimeZone;
+    const FL=sw.SEFLG_SIDEREAL|sw.SEFLG_SPEED;
+    const ids={Su:sw.SE_SUN,Mo:sw.SE_MOON,Ma:sw.SE_MARS,Me:sw.SE_MERCURY,Ju:sw.SE_JUPITER,Ve:sw.SE_VENUS,Sa:sw.SE_SATURN,Ra:sw.SE_TRUE_NODE};
+    const pl={};
+    for(const k in ids){const c=sw.swe_calc_ut(JD,ids[k],FL); if(c.error) throw new Error(c.error);
+      pl[k]={lon:((c.longitude%360)+360)%360, sp:c.speed};}
+    pl.Ke={lon:(pl.Ra.lon+180)%360, sp:-pl.Ra.sp};
+    const hs=sw.swe_houses_ex(JD,lat,lon,'P',sw.SEFLG_SIDEREAL);
+    const asc=((hs.houses[0]%360)+360)%360;
+    const mc=((hs.houses[9]%360)+360)%360;
+
+    /* house of a longitude (whole sign from asc) */
+    const ascS=Math.floor(asc/30);
+    const houseOf=lo=>((Math.floor(lo/30)-ascS+12)%12)+1;
+    /* day/night via Sun altitude */
+    let isDay=true;
+    try{const az=sw.swe_azalt(JD,lat,lon,0,0,0,{body:sw.SE_SUN}); if(az&&az.trueAltitude!==undefined) isDay=az.trueAltitude>0;}catch(e){}
+    const el=(pl.Mo.lon-pl.Su.lon+360)%360, elong=Math.min(el,360-el), waxing=el<180;
+    const dow=(Math.floor(JD+0.5)+1)%7;               /* 0=Sun */
+    const hrIdx=Math.floor(((JD%1)+1)%1*24+0.5);
+    const wdLords=['Su','Mo','Ma','Me','Ju','Ve','Sa'];
+    const wdLord=wdLords[dow], hrLord=wdLords[(dow+hrIdx)%7];
+
+    CH={pl,asc,mc,JD,lat,lon,isDay,elong,waxing,wdLord,hrLord,ascS,houseOf};
+    render();
+    st.textContent+='  ✓ done';
+    document.getElementById('out').classList.remove('hidden');
+  }catch(e){ st.textContent='⚠ '+e.message; }
+}
+
+/* ---------- rendering ---------- */
+function fmtDeg(lon){const s=Math.floor(lon/30),d=lon%30; return ZG[s]+' '+Math.floor(d)+'°'+Math.round((d%1)*60)+'′';}
+
+function render(){
+  const {pl,asc,elong,waxing,houseOf,wdLord,hrLord}=CH;
+  const el=(pl.Mo.lon-pl.Su.lon+360)%360;
+  document.getElementById('hdrName').textContent=(document.getElementById('nm').value||'Native')+' — sidereal positions (Lahiri)';
+  document.getElementById('pills').innerHTML=
+    '<span class="pill">Tithi: '+(Math.floor(el/12)+1)+' / 30 · '+(waxing?'Shukla':'Krishna')+' paksha</span>'+
+    '<span class="pill">Weekday lord: '+NAME[wdLord]+'</span><span class="pill">Hora lord (approx): '+NAME[hrLord]+'</span>'+
+    '<span class="pill">Ayanamsa: Lahiri</span>';
+  let rows='<tr><th>Planet</th><th>Longitude</th><th>Sign</th><th>Nakshatra · pada</th><th>House</th><th>Motion</th></tr>';
+  const order=['Su','Mo','Ma','Me','Ju','Ve','Sa','Ra','Ke'];
+  order.forEach(k=>{const p=pl[k], s=Math.floor(p.lon/30), d=p.lon%30;
+    const nk=Math.floor(p.lon/(360/27)), pada=Math.floor((p.lon%(360/27))/(360/108))+1;
+    rows+='<tr><td>'+GLY[k]+' '+NAME[k]+'</td><td>'+fmtDeg(p.lon)+'</td><td class="sig">'+ZG[s]+' '+ZN[s]+'</td><td>'+
+      NAK[nk]+' · '+pada+' <span style="color:#9aa0b5">('+NK_LORD[nk%9]+')</span></td><td>'+houseOf(p.lon)+'</td><td>'+
+      (p.sp<-0.01?'<span class="bad">R</span>':p.sp<0.01?'<span style="color:#9aa0b5">S</span>':'')+'</td></tr>';});
+  rows+='<tr><td>↑ Ascendant</td><td>'+fmtDeg(asc)+'</td><td class="sig">'+ZG[Math.floor(asc/30)]+' '+ZN[Math.floor(asc/30)]+'</td><td>'+NAK[Math.floor(asc/(360/27))]+'</td><td>1</td><td></td></tr>';
+  document.getElementById('planets').innerHTML=rows;
+  showTab('d1',document.querySelector('.tab[data-t="d1"]'));
+}
+
+function drawWheel(el, getSign, title, note){
+  const {pl,asc}=CH, cx=180, cy=180, R=168, rIn=64;
+  let svg='<div><div class="chart-title">'+title+'</div><div class="chart-note">'+note+'</div>'+
+    '<svg viewBox="0 0 360 360" width="100%" style="max-width:370px">';
+  const P=(a,r)=>(cx+r*Math.cos(a)).toFixed(1)+' '+(cy+r*Math.sin(a)).toFixed(1);
+  for(let s=0;s<12;s++){
+    const a0=(285-30*s)*Math.PI/180, a1=(255-30*s)*Math.PI/180;
+    svg+='<path d="M '+P(a0,rIn)+' L '+P(a0,R)+' A '+R+' '+R+' 0 0 0 '+P(a1,R)+' L '+P(a1,rIn)+' A '+rIn+' '+rIn+' 0 0 1 '+P(a0,rIn)+' Z" fill="'+(s%2?'#131831':'#0e1226')+'" stroke="#2b3149" stroke-width="1"/>';
+    const am=(270-30*s)*Math.PI/180;
+    svg+='<text x="'+(cx+(R-18)*Math.cos(am)).toFixed(1)+'" y="'+(cy+(R-18)*Math.sin(am)+4).toFixed(1)+'" font-size="12" fill="#8a90a8" text-anchor="middle">'+ZG[s]+'</text>';
+  }
+  const ascS=getSign(asc);
+  const amA=(270-30*ascS)*Math.PI/180;
+  svg+='<circle cx="'+(cx+92*Math.cos(amA)).toFixed(1)+'" cy="'+(cy+92*Math.sin(amA)).toFixed(1)+'" r="3.4" fill="#d4af37"/>';
+  const by={}; ['Su','Mo','Ma','Me','Ju','Ve','Sa','Ra','Ke'].forEach(k=>{const s=getSign(pl[k].lon); (by[s]=by[s]||[]).push(k);});
+  for(const s in by){
+    const am=(270-30*s)*Math.PI/180, list=by[s];
+    list.forEach((k,i)=>{
+      const r=rIn+24+i*20, x=cx+r*Math.cos(am), y=cy+r*Math.sin(am);
+      const ret=pl[k].sp<-0.01;
+      svg+='<text x="'+x.toFixed(1)+'" y="'+(y+4).toFixed(1)+'" font-size="14" text-anchor="middle" fill="'+(ret?'#ef7d7d':'#e8e6df')+'">'+GLY[k]+'</text>';
+    });
+  }
+  svg+='</svg></div>';
+  el.insertAdjacentHTML('beforeend',svg);
+}
+
+function computeAV(){
+  const {pl,asc}=CH;
+  const contrib={Su:pl.Su.lon,Mo:pl.Mo.lon,Ma:pl.Ma.lon,Me:pl.Me.lon,Ju:pl.Ju.lon,Ve:pl.Ve.lon,Sa:pl.Sa.lon,La:asc};
+  const signs={}; for(const k in contrib) signs[k]=Math.floor(contrib[k]/30);
+  const bav={};
+  for(const P of ['Su','Mo','Ma','Me','Ju','Ve','Sa']){
+    bav[P]=Array(12).fill(0);
+    for(let s=0;s<12;s++){
+      let t=0;
+      for(const C in AV[P]){ const rel=(s-signs[C]+12)%12+1; if(AV[P][C].includes(rel)) t++; }
+      bav[P][s]=t;
+    }
+  }
+  const sav=Array(12).fill(0);
+  for(let s=0;s<12;s++) for(const P in bav) sav[s]+=bav[P][s];
+  return {bav,sav};
+}
+
+function renderAV(el){
+  const {bav,sav}=computeAV();
+  let h='<div class="chart-title">Bhinnashtakavarga &amp; Sarvashtakavarga</div>'+
+    '<div class="chart-note">Bindus 0–8 per sign (rows = contributing planet varga). SAV average = 28. Signs ≥ 28 give supportive transits.</div>'+
+    '<div style="overflow-x:auto;"><table><tr><th style="text-align:left;">Graha ↓ · Sign →</th>';
+  for(let s=0;s<12;s++) h+='<th class="sig">'+ZG[s]+'</th>';
+  h+='<th>Total</th></tr>';
+  for(const P in bav){ h+='<tr><td style="text-align:left;">'+GLY[P]+' '+NAME[P]+'</td>';
+    let tot=0; bav[P].forEach(v=>{tot+=v; h+='<td class="'+(v>=6?'av-hot':v>=4?'av-mid':'')+'">'+v+'</td>';});
+    h+='<td><b>'+tot+'</b></td></tr>'; }
+  h+='<tr><td style="text-align:left;color:#d4af37;"><b>SAV total</b></td>';
+  sav.forEach(v=>h+='<td class="'+(v>=28?'av-hot':'')+'"><b>'+v+'</b></td>');
+  h+='<td><b>'+sav.reduce((a,b)=>a+b,0)+'</b></td></tr></table></div>';
+  el.insertAdjacentHTML('beforeend',h);
+}
+
+function computeShadbala(){
+  const {pl,asc,mc,elong,waxing,isDay,wdLord,hrLord,houseOf}=CH;
+  const out={};
+  const desc=(asc+180)%360, ic=(mc+180)%360;
+  const aspOffs={Ma:[3,6,7],Ju:[4,6,8],Sa:[2,6,9]};
+  const drkOf={};
+  for(const T of ['Su','Mo','Ma','Me','Ju','Ve','Sa']){
+    let v=0;
+    for(const P of ['Su','Mo','Ma','Me','Ju','Ve','Sa']){
+      if(P===T) continue;
+      const off=(Math.floor(pl[T].lon/30)-Math.floor(pl[P].lon/30)+12)%12;
+      const aspects = off===6 || (aspOffs[P]&&aspOffs[P].includes(off));
+      if(!aspects) continue;
+      let val=0;
+      if(P==='Ju'||P==='Ve') val=10;
+      else if(P==='Me') val=5;
+      else if(P==='Mo') val=waxing?10:-10;
+      else if(P==='Su') val=-5;
+      else val=-10;
+      v+=val;
+    }
+    drkOf[T]=Math.max(-60,Math.min(60,v));
+  }
+  for(const p of ['Su','Mo','Ma','Me','Ju','Ve','Sa']){
+    const lon=pl[p].lon;
+    /* Sthana */
+    const uccha=(180-angDist(lon,EXALT[p]))/3;
+    let sapt=0; for(let w=0;w<7;w++) sapt+=dignity(p,sapta(lon,w)); sapt/=7;
+    const male=(p==='Su'||p==='Ma'||p==='Ju'), female=(p==='Mo'||p==='Ve'), odd=Math.floor(lon/30)%2===0;
+    const ojha=(male&&odd)||(female&&!odd)||((p==='Me'||p==='Sa')&&odd)?30:15;
+    const hh=houseOf(lon)%12, kend=[1,4,7,10].includes(hh)?60:[2,5,8,11].includes(hh)?30:15;
+    const dInS=lon%30, drekk=(dInS<10&&male)||(dInS>=10&&dInS<20&&female)||(dInS>=20&&(p==='Me'||p==='Sa'))?15:0;
+    const sthana=uccha+sapt+ojha+kend+drekk;
+    /* Dig */
+    const tgt=(p==='Su'||p==='Sa')?desc:(p==='Mo'||p==='Ve')?ic:(p==='Ma')?mc:asc;
+    const dig=Math.max(0,(1-angDist(lon,tgt)/180))*60;
+    /* Kala */
+    let nata=0;
+    if(p==='Su') nata=60;
+    else if(p==='Mo'||p==='Ma'||p==='Sa') nata=isDay?0:60;
+    else nata=isDay?60:0;
+    const pak=(p==='Su'||p==='Ma'||p==='Sa')?(180-elong)/3:elong/3;
+    let kala=nata+pak+(p===wdLord?20:0)+(p===hrLord?10:0);
+    /* Chesta */
+    const MEAN={Su:0.983,Mo:13.18,Ma:0.524,Me:1.383,Ju:0.083,Ve:1.2,Sa:0.033};
+    const chesta=Math.min(60,Math.abs(pl[p].sp)/MEAN[p]*30);
+    const nais=NAIS[p];
+    const tot=sthana+dig+kala+chesta+drkOf[p]+nais;
+    out[p]={sthana,dig,kala,chesta,drk:drkOf[p],nais,tot};
+  }
+  return out;
+}
+
+function renderSB(el){
+  const sb=computeShadbala();
+  let h='<div class="chart-title">Shadbala (six-fold planetary strength)</div>'+
+    '<div class="chart-note">Values in rupas (1 rupa = 60 virupas). Verdict compares total against the classical minimum required strength.</div>';
+  h+='<div style="overflow-x:auto;"><table><tr><th style="text-align:left;">Planet</th><th>Sthana</th><th>Dig</th><th>Kala</th><th>Chesta</th><th>Drik</th><th>Naisargika</th><th>Total</th><th>Min req.</th><th>Verdict</th></tr>';
+  for(const p of ['Su','Mo','Ma','Me','Ju','Ve','Sa']){
+    const r=sb[p], t=(r.tot/60);
+    h+='<tr><td style="text-align:left;">'+GLY[p]+' '+NAME[p]+'</td>'+
+      '<td>'+(r.sthana/60).toFixed(2)+'</td><td>'+(r.dig/60).toFixed(2)+'</td><td>'+(r.kala/60).toFixed(2)+'</td><td>'+(r.chesta/60).toFixed(2)+'</td><td>'+(r.drk/60).toFixed(2)+'</td><td>'+(r.nais/60).toFixed(2)+'</td>'+
+      '<td><b>'+t.toFixed(2)+'</b></td><td>'+SBN[p].toFixed(1)+'</td><td class="'+(t>=SBN[p]?'ok':'bad')+'">'+(t>=SBN[p]?'✓ strong':'✗ weak')+'</td></tr>';
+  }
+  h+='</table></div><div style="margin-top:16px;">';
+  const max=Math.max(...Object.values(sb).map(r=>r.tot/60))*1.1;
+  for(const p of ['Su','Mo','Ma','Me','Ju','Ve','Sa']){
+    const v=sb[p].tot/60, w=Math.max(2,v/max*100);
+    h+='<div class="bar-row"><span class="nm">'+GLY[p]+' '+NAME[p]+'</span><span class="tr"><span class="fl" style="display:block;width:'+w.toFixed(1)+'%"></span></span><span class="vl">'+v.toFixed(2)+'</span></div>';
+  }
+  h+='</div>';
+  el.insertAdjacentHTML('beforeend',h);
+}
+
+function showTab(t,btn){
+  document.querySelectorAll('.tab').forEach(b=>b.classList.remove('active'));
+  if(btn) btn.classList.add('active');
+  const el=document.getElementById('pane'); el.innerHTML='';
+  const wrap='<div class="chart-flex" id="cf"></div>';
+  el.innerHTML=wrap; const cf=document.getElementById('cf');
+  const id=l=>Math.floor(l/30);
+  if(t==='d1'){ drawWheel(cf,l=>id(l),'D1 — Rasi (natal)','Body, personality, overall life themes. Lagna sets the whole chart.'); }
+  if(t==='d9'){ drawWheel(cf,d9sign,'D9 — Navamsa','Marriage, dharma, inner strength; confirms or denies D1 promises.'); }
+  if(t==='d3'){ drawWheel(cf,d3sign,'D3 — Drekkana','Siblings, courage, initiative.'); }
+  if(t==='d10'){ drawWheel(cf,d10sign,'D10 — Dasamsa','Career, profession, public status, karma in action.'); }
+  if(t==='d60'){ drawWheel(cf,d60sign,'D60 — Shashtiamsa','Past-life karmas, inherent strengths & weaknesses of the soul.'); }
+  if(t==='av'){ renderAV(el); }
+  if(t==='sb'){ renderSB(el); }
+}
+</script>
+</body>
+</html>

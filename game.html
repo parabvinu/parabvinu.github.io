@@ -1,0 +1,1605 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Challas Aath - चालीस आठ</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+            min-height: 100vh;
+            overflow: hidden;
+        }
+
+        #game-container {
+            display: flex;
+            width: 100vw;
+            height: 100vh;
+        }
+
+        #canvas-container {
+            flex: 1;
+            position: relative;
+        }
+
+        #game-canvas {
+            display: block;
+        }
+
+        #ui-panel {
+            width: 320px;
+            background: rgba(0, 0, 0, 0.8);
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            overflow-y: auto;
+        }
+
+        .panel-title {
+            color: #ffd700;
+            font-size: 28px;
+            text-align: center;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.5);
+            border-bottom: 2px solid #ffd700;
+            padding-bottom: 10px;
+        }
+
+        .hindi-title {
+            font-size: 18px;
+            color: #ffaa00;
+        }
+
+        .player-info {
+            background: rgba(255,255,255,0.1);
+            border-radius: 10px;
+            padding: 15px;
+            border: 2px solid transparent;
+            transition: all 0.3s;
+        }
+
+        .player-info.active {
+            border-color: #ffd700;
+            box-shadow: 0 0 20px rgba(255, 215, 0, 0.5);
+            transform: scale(1.02);
+        }
+
+        .player-name {
+            font-size: 18px;
+            font-weight: bold;
+            margin-bottom: 8px;
+        }
+
+        .player-red .player-name { color: #ff4444; }
+        .player-blue .player-name { color: #4444ff; }
+        .player-green .player-name { color: #44ff44; }
+        .player-yellow .player-name { color: #ffff44; }
+
+        .player-score {
+            color: #ccc;
+            font-size: 14px;
+        }
+
+        .pieces-display {
+            display: flex;
+            gap: 5px;
+            margin-top: 8px;
+        }
+
+        .piece-indicator {
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            border: 2px solid white;
+        }
+
+        .piece-indicator.home { opacity: 0.4; }
+        .piece-indicator.finished { 
+            border-color: gold;
+            box-shadow: 0 0 10px gold;
+        }
+
+        #dice-container {
+            background: rgba(255,255,255,0.1);
+            border-radius: 15px;
+            padding: 20px;
+            text-align: center;
+        }
+
+        #dice-display {
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+            margin-bottom: 15px;
+        }
+
+        .die {
+            width: 60px;
+            height: 60px;
+            background: linear-gradient(145deg, #ffffff, #e6e6e6);
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 32px;
+            font-weight: bold;
+            color: #333;
+            box-shadow: 3px 3px 10px rgba(0,0,0,0.3);
+            transition: transform 0.3s;
+        }
+
+        .die.rolling {
+            animation: roll 0.1s infinite;
+        }
+
+        @keyframes roll {
+            0%, 100% { transform: rotate(0deg) scale(1); }
+            25% { transform: rotate(10deg) scale(1.1); }
+            50% { transform: rotate(-5deg) scale(0.95); }
+            75% { transform: rotate(8deg) scale(1.05); }
+        }
+
+        #roll-btn {
+            background: linear-gradient(145deg, #ffd700, #ffaa00);
+            color: #333;
+            border: none;
+            padding: 15px 40px;
+            font-size: 18px;
+            font-weight: bold;
+            border-radius: 25px;
+            cursor: pointer;
+            transition: all 0.3s;
+            box-shadow: 0 4px 15px rgba(255, 215, 0, 0.4);
+        }
+
+        #roll-btn:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(255, 215, 0, 0.6);
+        }
+
+        #roll-btn:disabled {
+            background: #666;
+            cursor: not-allowed;
+            box-shadow: none;
+        }
+
+        #dice-result {
+            color: #fff;
+            font-size: 16px;
+            margin-top: 10px;
+        }
+
+        #game-log {
+            background: rgba(255,255,255,0.05);
+            border-radius: 10px;
+            padding: 15px;
+            flex: 1;
+            overflow-y: auto;
+            max-height: 200px;
+        }
+
+        #game-log h3 {
+            color: #ffd700;
+            margin-bottom: 10px;
+        }
+
+        .log-entry {
+            color: #aaa;
+            font-size: 12px;
+            padding: 5px 0;
+            border-bottom: 1px solid rgba(255,255,255,0.1);
+        }
+
+        .log-entry:last-child {
+            border-bottom: none;
+        }
+
+        #controls {
+            display: flex;
+            gap: 10px;
+        }
+
+        .control-btn {
+            flex: 1;
+            padding: 10px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: all 0.3s;
+        }
+
+        #new-game-btn {
+            background: linear-gradient(145deg, #44ff44, #22cc22);
+            color: #000;
+        }
+
+        #rules-btn {
+            background: linear-gradient(145deg, #4444ff, #2222cc);
+            color: #fff;
+        }
+
+        .control-btn:hover {
+            transform: scale(1.05);
+        }
+
+        #rules-modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.9);
+            z-index: 1000;
+            justify-content: center;
+            align-items: center;
+        }
+
+        #rules-modal.show {
+            display: flex;
+        }
+
+        .modal-content {
+            background: linear-gradient(145deg, #2a2a4e, #1a1a2e);
+            padding: 30px;
+            border-radius: 20px;
+            max-width: 600px;
+            max-height: 80vh;
+            overflow-y: auto;
+            border: 2px solid #ffd700;
+        }
+
+        .modal-content h2 {
+            color: #ffd700;
+            margin-bottom: 20px;
+            text-align: center;
+        }
+
+        .modal-content p, .modal-content li {
+            color: #ccc;
+            line-height: 1.6;
+            margin-bottom: 10px;
+        }
+
+        .modal-content ul {
+            padding-left: 20px;
+        }
+
+        .close-modal {
+            background: #ff4444;
+            color: white;
+            border: none;
+            padding: 10px 30px;
+            border-radius: 20px;
+            cursor: pointer;
+            display: block;
+            margin: 20px auto 0;
+            font-size: 16px;
+        }
+
+        #message-display {
+            position: fixed;
+            top: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(255, 215, 0, 0.9);
+            color: #000;
+            padding: 15px 30px;
+            border-radius: 30px;
+            font-size: 18px;
+            font-weight: bold;
+            z-index: 100;
+            display: none;
+            animation: slideDown 0.3s ease;
+        }
+
+        @keyframes slideDown {
+            from {
+                opacity: 0;
+                transform: translateX(-50%) translateY(-20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateX(-50%) translateY(0);
+            }
+        }
+
+        #winner-modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.9);
+            z-index: 1000;
+            justify-content: center;
+            align-items: center;
+        }
+
+        #winner-modal.show {
+            display: flex;
+        }
+
+        .winner-content {
+            text-align: center;
+            animation: celebrate 1s ease-in-out infinite;
+        }
+
+        @keyframes celebrate {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+        }
+
+        .winner-content h1 {
+            font-size: 48px;
+            color: #ffd700;
+            text-shadow: 0 0 30px rgba(255, 215, 0, 0.8);
+            margin-bottom: 20px;
+        }
+
+        .winner-content p {
+            font-size: 24px;
+            color: #fff;
+            margin-bottom: 30px;
+        }
+
+        #piece-selection {
+            position: fixed;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(0, 0, 0, 0.9);
+            padding: 20px;
+            border-radius: 15px;
+            border: 2px solid #ffd700;
+            display: none;
+            z-index: 100;
+        }
+
+        #piece-selection h3 {
+            color: #ffd700;
+            text-align: center;
+            margin-bottom: 15px;
+        }
+
+        .piece-options {
+            display: flex;
+            gap: 15px;
+        }
+
+        .piece-option {
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            color: white;
+            border: 3px solid transparent;
+            transition: all 0.3s;
+        }
+
+        .piece-option:hover {
+            transform: scale(1.1);
+            border-color: #fff;
+        }
+
+        .piece-option.disabled {
+            opacity: 0.3;
+            cursor: not-allowed;
+        }
+
+        #skip-btn {
+            display: block;
+            margin: 15px auto 0;
+            padding: 8px 20px;
+            background: #666;
+            color: white;
+            border: none;
+            border-radius: 15px;
+            cursor: pointer;
+        }
+
+        /* Camera controls hint */
+        #camera-hint {
+            position: fixed;
+            bottom: 10px;
+            left: 10px;
+            color: rgba(255,255,255,0.5);
+            font-size: 12px;
+        }
+    </style>
+</head>
+<body>
+    <div id="game-container">
+        <div id="canvas-container">
+            <canvas id="game-canvas"></canvas>
+        </div>
+        <div id="ui-panel">
+            <div class="panel-title">
+                Challas Aath
+                <div class="hindi-title">चालीस आठ</div>
+            </div>
+
+            <div id="player-1" class="player-info player-red">
+                <div class="player-name">🔴 Player 1 (Red)</div>
+                <div class="player-score">Pieces Home: <span class="home-count">4</span> | Finished: <span class="finish-count">0</span></div>
+                <div class="pieces-display"></div>
+            </div>
+
+            <div id="player-2" class="player-info player-blue">
+                <div class="player-name">🔵 Player 2 (Blue)</div>
+                <div class="player-score">Pieces Home: <span class="home-count">4</span> | Finished: <span class="finish-count">0</span></div>
+                <div class="pieces-display"></div>
+            </div>
+
+            <div id="player-3" class="player-info player-green">
+                <div class="player-name">🟢 Player 3 (Green)</div>
+                <div class="player-score">Pieces Home: <span class="home-count">4</span> | Finished: <span class="finish-count">0</span></div>
+                <div class="pieces-display"></div>
+            </div>
+
+            <div id="player-4" class="player-info player-yellow">
+                <div class="player-name">🟡 Player 4 (Yellow)</div>
+                <div class="player-score">Pieces Home: <span class="home-count">4</span> | Finished: <span class="finish-count">0</span></div>
+                <div class="pieces-display"></div>
+            </div>
+
+            <div id="dice-container">
+                <div id="dice-display">
+                    <div class="die" id="die1">⚀</div>
+                    <div class="die" id="die2">⚀</div>
+                </div>
+                <button id="roll-btn">🎲 Roll Dice</button>
+                <div id="dice-result"></div>
+            </div>
+
+            <div id="game-log">
+                <h3>📜 Game Log</h3>
+                <div id="log-entries"></div>
+            </div>
+
+            <div id="controls">
+                <button class="control-btn" id="new-game-btn">🔄 New Game</button>
+                <button class="control-btn" id="rules-btn">📖 Rules</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="message-display"></div>
+
+    <div id="piece-selection">
+        <h3>Select a Piece to Move</h3>
+        <div class="piece-options" id="piece-options"></div>
+        <button id="skip-btn">Skip Turn</button>
+    </div>
+
+    <div id="rules-modal">
+        <div class="modal-content">
+            <h2>📜 Challas Aath Rules - चालीस आठ</h2>
+            <p><strong>Challas Aath</strong> is a traditional Indian board game similar to Pachisi/Ludo.</p>
+            <h3 style="color: #ffd700; margin-top: 15px;">Objective:</h3>
+            <p>Move all 4 of your pieces from your home base, around the board, and into the center (finish) before other players.</p>
+            <h3 style="color: #ffd700; margin-top: 15px;">Rules:</h3>
+            <ul>
+                <li>Roll two dice on your turn</li>
+                <li>You need a 6 to bring a piece out of home base</li>
+                <li>Move your pieces based on dice values</li>
+                <li>Landing on an opponent's piece sends it back home</li>
+                <li>Star (★) positions are safe - no capturing allowed</li>
+                <li>Rolling a 6 gives you an extra turn</li>
+                <li>First player to get all 4 pieces to the center wins!</li>
+            </ul>
+            <h3 style="color: #ffd700; margin-top: 15px;">Special Moves:</h3>
+            <ul>
+                <li>Double 6: Super bonus - move 12 + extra roll</li>
+                <li>Three 6s in a row: Turn is cancelled (superstition rule)</li>
+            </ul>
+            <button class="close-modal" onclick="closeRules()">Got it!</button>
+        </div>
+    </div>
+
+    <div id="winner-modal">
+        <div class="winner-content">
+            <h1>🏆 WINNER! 🏆</h1>
+            <p id="winner-name"></p>
+            <button class="close-modal" onclick="newGame()">Play Again</button>
+        </div>
+    </div>
+
+    <div id="camera-hint">🖱️ Drag to rotate | Scroll to zoom</div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script>
+        // ==================== GAME CONFIGURATION ====================
+        const CONFIG = {
+            BOARD_SIZE: 15,
+            CELL_SIZE: 1,
+            PLAYERS: 4,
+            PIECES_PER_PLAYER: 4,
+            PATH_LENGTH: 52,
+            HOME_STRETCH_LENGTH: 5,
+            COLORS: {
+                RED: 0xff4444,
+                BLUE: 0x4444ff,
+                GREEN: 0x44ff44,
+                YELLOW: 0xffff44
+            },
+            SAFE_POSITIONS: [0, 8, 13, 21, 26, 34, 39, 47], // Star positions
+            START_POSITIONS: [0, 13, 26, 39] // Starting positions for each player
+        };
+
+        // ==================== THREE.JS SETUP ====================
+        let scene, camera, renderer, controls;
+        let board, pieces = [], highlights = [];
+        let raycaster, mouse;
+        let selectedPiece = null;
+
+        // ==================== GAME STATE ====================
+        let gameState = {
+            currentPlayer: 0,
+            diceValues: [0, 0],
+            diceRolled: false,
+            canMove: false,
+            consecutiveSixes: 0,
+            players: [],
+            gameOver: false,
+            movesRemaining: [],
+            waitingForSelection: false
+        };
+
+        // ==================== BOARD PATH COORDINATES ====================
+        // Define the main path around the board (clockwise from red's start)
+        const mainPath = [];
+        const homeStretch = [[], [], [], []]; // Home stretch for each player
+        const homeBase = [[], [], [], []]; // Home base positions
+
+        function initializePaths() {
+            // Main path - 52 positions going clockwise
+            // Starting from bottom arm going up
+            const pathCoords = [
+                // Bottom arm (Red's entry) - going up
+                {x: 1, z: 6}, {x: 1, z: 5}, {x: 1, z: 4}, {x: 1, z: 3}, {x: 1, z: 2}, {x: 1, z: 1},
+                // Turn right
+                {x: 2, z: 1}, {x: 3, z: 1}, {x: 4, z: 1}, {x: 5, z: 1}, {x: 6, z: 1},
+                // Right arm going down
+                {x: 6, z: 0}, {x: 6, z: -1},
+                // Right arm (Blue's entry) - going down then left
+                {x: 6, z: -1}, {x: 5, z: -1}, {x: 4, z: -1}, {x: 3, z: -1}, {x: 2, z: -1}, {x: 1, z: -1},
+                // Turn down
+                {x: 1, z: -2}, {x: 1, z: -3}, {x: 1, z: -4}, {x: 1, z: -5}, {x: 1, z: -6},
+                // Bottom turn
+                {x: 0, z: -6}, {x: -1, z: -6},
+                // Left going up
+                {x: -1, z: -5}, {x: -1, z: -4}, {x: -1, z: -3}, {x: -1, z: -2}, {x: -1, z: -1},
+                // Turn left
+                {x: -2, z: -1}, {x: -3, z: -1}, {x: -4, z: -1}, {x: -5, z: -1}, {x: -6, z: -1},
+                // Left arm going up
+                {x: -6, z: 0}, {x: -6, z: 1},
+                // Top arm going right
+                {x: -5, z: 1}, {x: -4, z: 1}, {x: -3, z: 1}, {x: -2, z: 1}, {x: -1, z: 1},
+                // Turn up
+                {x: -1, z: 2}, {x: -1, z: 3}, {x: -1, z: 4}, {x: -1, z: 5}, {x: -1, z: 6},
+                // Top turn
+                {x: 0, z: 6}
+            ];
+
+            // Simplified path for the cross-shaped board
+            let index = 0;
+            
+            // Bottom vertical arm (up direction)
+            for (let i = 6; i >= 1; i--) mainPath.push({x: 1, z: i, index: index++});
+            // Bottom to right turn
+            mainPath.push({x: 1, z: 0, index: index++});
+            // Right horizontal arm
+            for (let i = 2; i <= 6; i++) mainPath.push({x: i, z: 0, index: index++});
+            // Right corner up
+            mainPath.push({x: 6, z: -1, index: index++});
+            // Right vertical arm (down direction) 
+            for (let i = 6; i >= 1; i--) mainPath.push({x: i, z: -1, index: index++});
+            // Right to top turn
+            mainPath.push({x: 0, z: -1, index: index++});
+            // Top vertical arm going away
+            for (let i = -2; i >= -6; i--) mainPath.push({x: 0, z: i, index: index++});
+            // Top corner left
+            mainPath.push({x: -1, z: -6, index: index++});
+            // Top to left turn  
+            for (let i = -6; i <= -1; i++) mainPath.push({x: -1, z: i, index: index++});
+            // Left corner down
+            mainPath.push({x: -1, z: 0, index: index++});
+            // Left horizontal arm
+            for (let i = -2; i >= -6; i--) mainPath.push({x: i, z: 0, index: index++});
+            // Left corner
+            mainPath.push({x: -6, z: 1, index: index++});
+            // Left vertical arm going up
+            for (let i = -6; i <= -1; i++) mainPath.push({x: i, z: 1, index: index++});
+            // Return to start area
+            mainPath.push({x: 0, z: 1, index: index++});
+            for (let i = 2; i <= 6; i++) mainPath.push({x: 0, z: i, index: index++});
+
+            // Recalculate simpler path
+            mainPath.length = 0;
+            index = 0;
+
+            // Create a proper cross-shaped path
+            // Red start (bottom) - moves up
+            for (let z = 6; z >= 1; z--) mainPath.push({x: 1, z: z});
+            mainPath.push({x: 1, z: 0});
+            // Move right
+            for (let x = 2; x <= 6; x++) mainPath.push({x: x, z: 0});
+            mainPath.push({x: 6, z: -1});
+            // Blue entry - move down then left
+            for (let x = 5; x >= 1; x--) mainPath.push({x: x, z: -1});
+            mainPath.push({x: 0, z: -1});
+            // Move up (away)
+            for (let z = -2; z >= -6; z--) mainPath.push({x: 0, z: z});
+            mainPath.push({x: -1, z: -6});
+            // Green entry - move right then down
+            for (let z = -5; z <= -1; z++) mainPath.push({x: -1, z: z});
+            mainPath.push({x: -1, z: 0});
+            // Move left
+            for (let x = -2; x >= -6; x--) mainPath.push({x: x, z: 0});
+            mainPath.push({x: -6, z: 1});
+            // Yellow entry - move up then right
+            for (let x = -5; x <= -1; x++) mainPath.push({x: x, z: 1});
+            mainPath.push({x: 0, z: 1});
+            // Move down (towards start)
+            for (let z = 2; z <= 6; z++) mainPath.push({x: 0, z: z});
+
+            // Home stretches (center paths for each player)
+            // Red home stretch
+            for (let z = 5; z >= 1; z--) homeStretch[0].push({x: 0, z: z});
+            // Blue home stretch  
+            for (let x = 5; x >= 1; x--) homeStretch[1].push({x: x, z: 0});
+            // Green home stretch
+            for (let z = -5; z <= -1; z++) homeStretch[2].push({x: 0, z: z});
+            // Yellow home stretch
+            for (let x = -5; x <= -1; x++) homeStretch[3].push({x: x, z: 0});
+
+            // Home base positions (where pieces start)
+            homeBase[0] = [{x: 4, z: 4}, {x: 5, z: 4}, {x: 4, z: 5}, {x: 5, z: 5}]; // Red
+            homeBase[1] = [{x: 4, z: -4}, {x: 5, z: -4}, {x: 4, z: -5}, {x: 5, z: -5}]; // Blue
+            homeBase[2] = [{x: -4, z: -4}, {x: -5, z: -4}, {x: -4, z: -5}, {x: -5, z: -5}]; // Green
+            homeBase[3] = [{x: -4, z: 4}, {x: -5, z: 4}, {x: -4, z: 5}, {x: -5, z: 5}]; // Yellow
+        }
+
+        function init() {
+            initializePaths();
+            
+            // Scene
+            scene = new THREE.Scene();
+            scene.background = new THREE.Color(0x1a1a2e);
+
+            // Camera
+            const canvas = document.getElementById('game-canvas');
+            const container = document.getElementById('canvas-container');
+            camera = new THREE.PerspectiveCamera(45, container.clientWidth / container.clientHeight, 0.1, 1000);
+            camera.position.set(0, 20, 15);
+            camera.lookAt(0, 0, 0);
+
+            // Renderer
+            renderer = new THREE.WebGLRenderer({ canvas: canvas, antialias: true });
+            renderer.setSize(container.clientWidth, container.clientHeight);
+            renderer.shadowMap.enabled = true;
+            renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
+            // Lights
+            const ambientLight = new THREE.AmbientLight(0xffffff, 0.5);
+            scene.add(ambientLight);
+
+            const directionalLight = new THREE.DirectionalLight(0xffffff, 0.8);
+            directionalLight.position.set(10, 20, 10);
+            directionalLight.castShadow = true;
+            directionalLight.shadow.mapSize.width = 2048;
+            directionalLight.shadow.mapSize.height = 2048;
+            scene.add(directionalLight);
+
+            const pointLight = new THREE.PointLight(0xffd700, 0.5, 30);
+            pointLight.position.set(0, 10, 0);
+            scene.add(pointLight);
+
+            // Raycaster for mouse interaction
+            raycaster = new THREE.Raycaster();
+            mouse = new THREE.Vector2();
+
+            // Create board
+            createBoard();
+            
+            // Initialize game
+            initializeGame();
+
+            // Controls (simple orbit)
+            setupControls();
+
+            // Event listeners
+            window.addEventListener('resize', onWindowResize);
+            canvas.addEventListener('click', onMouseClick);
+            document.getElementById('roll-btn').addEventListener('click', rollDice);
+            document.getElementById('new-game-btn').addEventListener('click', newGame);
+            document.getElementById('rules-btn').addEventListener('click', showRules);
+            document.getElementById('skip-btn').addEventListener('click', skipTurn);
+
+            // Start animation loop
+            animate();
+        }
+
+        function createBoard() {
+            // Main board base
+            const boardGeometry = new THREE.BoxGeometry(16, 0.5, 16);
+            const boardMaterial = new THREE.MeshStandardMaterial({ 
+                color: 0x8B4513,
+                roughness: 0.8
+            });
+            board = new THREE.Mesh(boardGeometry, boardMaterial);
+            board.receiveShadow = true;
+            board.position.y = -0.25;
+            scene.add(board);
+
+            // Create cross-shaped playing area
+            createPlayingArea();
+
+            // Create home bases
+            createHomeBases();
+
+            // Create center
+            createCenter();
+
+            // Add decorations
+            addBoardDecorations();
+        }
+
+        function createPlayingArea() {
+            const cellGeometry = new THREE.BoxGeometry(0.9, 0.1, 0.9);
+            
+            // Create path cells
+            mainPath.forEach((pos, index) => {
+                const isSafe = CONFIG.SAFE_POSITIONS.includes(index);
+                const isStart = CONFIG.START_POSITIONS.includes(index);
+                
+                let color = 0xf5deb3; // Wheat color
+                if (isSafe) color = 0xffd700; // Gold for safe spots
+                if (isStart) {
+                    const playerIndex = CONFIG.START_POSITIONS.indexOf(index);
+                    const playerColors = [0xff4444, 0x4444ff, 0x44ff44, 0xffff44];
+                    color = playerColors[playerIndex];
+                }
+
+                const cellMaterial = new THREE.MeshStandardMaterial({ 
+                    color: color,
+                    roughness: 0.5
+                });
+                const cell = new THREE.Mesh(cellGeometry, cellMaterial);
+                cell.position.set(pos.x, 0.3, pos.z);
+                cell.receiveShadow = true;
+                cell.userData = { type: 'path', index: index, isSafe: isSafe };
+                scene.add(cell);
+
+                // Add star symbol on safe spots
+                if (isSafe) {
+                    addStarMarker(pos.x, 0.36, pos.z);
+                }
+            });
+
+            // Create home stretch cells
+            const homeColors = [0xff6666, 0x6666ff, 0x66ff66, 0xffff66];
+            homeStretch.forEach((stretch, playerIndex) => {
+                stretch.forEach((pos, index) => {
+                    const cellMaterial = new THREE.MeshStandardMaterial({ 
+                        color: homeColors[playerIndex],
+                        roughness: 0.5
+                    });
+                    const cell = new THREE.Mesh(cellGeometry, cellMaterial);
+                    cell.position.set(pos.x, 0.3, pos.z);
+                    cell.receiveShadow = true;
+                    cell.userData = { type: 'homeStretch', player: playerIndex, index: index };
+                    scene.add(cell);
+                });
+            });
+        }
+
+        function addStarMarker(x, y, z) {
+            const starShape = new THREE.Shape();
+            const outerRadius = 0.3;
+            const innerRadius = 0.15;
+            const spikes = 5;
+
+            for (let i = 0; i < spikes * 2; i++) {
+                const radius = i % 2 === 0 ? outerRadius : innerRadius;
+                const angle = (i * Math.PI) / spikes - Math.PI / 2;
+                const px = Math.cos(angle) * radius;
+                const py = Math.sin(angle) * radius;
+                
+                if (i === 0) starShape.moveTo(px, py);
+                else starShape.lineTo(px, py);
+            }
+            starShape.closePath();
+
+            const starGeometry = new THREE.ShapeGeometry(starShape);
+            const starMaterial = new THREE.MeshBasicMaterial({ color: 0x000000, side: THREE.DoubleSide });
+            const star = new THREE.Mesh(starGeometry, starMaterial);
+            star.rotation.x = -Math.PI / 2;
+            star.position.set(x, y, z);
+            scene.add(star);
+        }
+
+        function createHomeBases() {
+            const baseColors = [0xff4444, 0x4444ff, 0x44ff44, 0xffff44];
+            const borderColors = [0xcc0000, 0x0000cc, 0x00cc00, 0xcccc00];
+
+            homeBase.forEach((base, playerIndex) => {
+                // Create home base area
+                const centerX = (base[0].x + base[3].x) / 2;
+                const centerZ = (base[0].z + base[3].z) / 2;
+
+                // Base platform
+                const baseGeometry = new THREE.BoxGeometry(2.5, 0.2, 2.5);
+                const baseMaterial = new THREE.MeshStandardMaterial({ 
+                    color: baseColors[playerIndex],
+                    roughness: 0.3
+                });
+                const baseMesh = new THREE.Mesh(baseGeometry, baseMaterial);
+                baseMesh.position.set(centerX, 0.35, centerZ);
+                baseMesh.receiveShadow = true;
+                scene.add(baseMesh);
+
+                // Border
+                const borderGeometry = new THREE.BoxGeometry(2.7, 0.3, 2.7);
+                const borderMaterial = new THREE.MeshStandardMaterial({ 
+                    color: borderColors[playerIndex],
+                    roughness: 0.5
+                });
+                const border = new THREE.Mesh(borderGeometry, borderMaterial);
+                border.position.set(centerX, 0.25, centerZ);
+                scene.add(border);
+
+                // Piece slots
+                base.forEach((slot, slotIndex) => {
+                    const slotGeometry = new THREE.CylinderGeometry(0.3, 0.3, 0.1, 16);
+                    const slotMaterial = new THREE.MeshStandardMaterial({ 
+                        color: 0x222222,
+                        roughness: 0.2
+                    });
+                    const slotMesh = new THREE.Mesh(slotGeometry, slotMaterial);
+                    slotMesh.position.set(slot.x, 0.5, slot.z);
+                    scene.add(slotMesh);
+                });
+            });
+        }
+
+        function createCenter() {
+            // Center winning area
+            const centerGeometry = new THREE.CylinderGeometry(1.2, 1.2, 0.3, 32);
+            const centerMaterial = new THREE.MeshStandardMaterial({ 
+                color: 0xffd700,
+                metalness: 0.8,
+                roughness: 0.2
+            });
+            const center = new THREE.Mesh(centerGeometry, centerMaterial);
+            center.position.set(0, 0.4, 0);
+            center.receiveShadow = true;
+            scene.add(center);
+
+            // Inner decoration
+            const innerGeometry = new THREE.CylinderGeometry(0.8, 0.8, 0.35, 32);
+            const innerMaterial = new THREE.MeshStandardMaterial({ 
+                color: 0xff6600,
+                metalness: 0.5,
+                roughness: 0.3
+            });
+            const inner = new THREE.Mesh(innerGeometry, innerMaterial);
+            inner.position.set(0, 0.45, 0);
+            scene.add(inner);
+
+            // Crown on top
+            const crownGeometry = new THREE.ConeGeometry(0.3, 0.5, 5);
+            const crownMaterial = new THREE.MeshStandardMaterial({ 
+                color: 0xffd700,
+                metalness: 0.9,
+                roughness: 0.1
+            });
+            const crown = new THREE.Mesh(crownGeometry, crownMaterial);
+            crown.position.set(0, 0.9, 0);
+            scene.add(crown);
+        }
+
+        function addBoardDecorations() {
+            // Corner decorations
+            const corners = [
+                {x: 7, z: 7}, {x: 7, z: -7}, {x: -7, z: 7}, {x: -7, z: -7}
+            ];
+
+            corners.forEach(corner => {
+                const decorGeometry = new THREE.CylinderGeometry(0.5, 0.7, 0.5, 8);
+                const decorMaterial = new THREE.MeshStandardMaterial({ 
+                    color: 0x8B4513,
+                    roughness: 0.5
+                });
+                const decor = new THREE.Mesh(decorGeometry, decorMaterial);
+                decor.position.set(corner.x, 0.5, corner.z);
+                scene.add(decor);
+            });
+        }
+
+        function initializeGame() {
+            gameState = {
+                currentPlayer: 0,
+                diceValues: [0, 0],
+                diceRolled: false,
+                canMove: false,
+                consecutiveSixes: 0,
+                players: [],
+                gameOver: false,
+                movesRemaining: [],
+                waitingForSelection: false
+            };
+
+            // Clear existing pieces
+            pieces.forEach(piece => scene.remove(piece));
+            pieces = [];
+
+            // Initialize players
+            const colors = [CONFIG.COLORS.RED, CONFIG.COLORS.BLUE, CONFIG.COLORS.GREEN, CONFIG.COLORS.YELLOW];
+            const names = ['Red', 'Blue', 'Green', 'Yellow'];
+
+            for (let p = 0; p < CONFIG.PLAYERS; p++) {
+                gameState.players.push({
+                    id: p,
+                    name: names[p],
+                    color: colors[p],
+                    pieces: [],
+                    finishedPieces: 0
+                });
+
+                // Create pieces for each player
+                for (let i = 0; i < CONFIG.PIECES_PER_PLAYER; i++) {
+                    const piece = createPiece(colors[p], p, i);
+                    const homePos = homeBase[p][i];
+                    piece.position.set(homePos.x, 0.7, homePos.z);
+                    piece.userData = {
+                        player: p,
+                        pieceIndex: i,
+                        state: 'home', // 'home', 'playing', 'finished'
+                        pathPosition: -1, // -1 = home, 0-51 = main path, 52-56 = home stretch
+                        homeStretchPosition: -1
+                    };
+                    scene.add(piece);
+                    pieces.push(piece);
+                    gameState.players[p].pieces.push(piece);
+                }
+            }
+
+            updateUI();
+            addLogEntry('Game started! Red goes first.');
+        }
+
+        function createPiece(color, playerIndex, pieceIndex) {
+            const group = new THREE.Group();
+
+            // Base
+            const baseGeometry = new THREE.CylinderGeometry(0.25, 0.3, 0.2, 16);
+            const baseMaterial = new THREE.MeshStandardMaterial({ 
+                color: color,
+                roughness: 0.3,
+                metalness: 0.5
+            });
+            const base = new THREE.Mesh(baseGeometry, baseMaterial);
+            base.position.y = 0.1;
+            base.castShadow = true;
+            group.add(base);
+
+            // Body
+            const bodyGeometry = new THREE.CylinderGeometry(0.15, 0.25, 0.4, 16);
+            const body = new THREE.Mesh(bodyGeometry, baseMaterial);
+            body.position.y = 0.4;
+            body.castShadow = true;
+            group.add(body);
+
+            // Head
+            const headGeometry = new THREE.SphereGeometry(0.18, 16, 16);
+            const head = new THREE.Mesh(headGeometry, baseMaterial);
+            head.position.y = 0.75;
+            head.castShadow = true;
+            group.add(head);
+
+            // Number indicator
+            const numberGeometry = new THREE.CircleGeometry(0.1, 16);
+            const numberMaterial = new THREE.MeshBasicMaterial({ color: 0xffffff });
+            const number = new THREE.Mesh(numberGeometry, numberMaterial);
+            number.rotation.x = -Math.PI / 2;
+            number.position.y = 0.21;
+            group.add(number);
+
+            group.userData.isClickable = true;
+
+            return group;
+        }
+
+        function setupControls() {
+            let isDragging = false;
+            let previousMousePosition = { x: 0, y: 0 };
+            const canvas = document.getElementById('game-canvas');
+
+            canvas.addEventListener('mousedown', (e) => {
+                isDragging = true;
+                previousMousePosition = { x: e.clientX, y: e.clientY };
+            });
+
+            canvas.addEventListener('mousemove', (e) => {
+                if (!isDragging) return;
+
+                const deltaMove = {
+                    x: e.clientX - previousMousePosition.x,
+                    y: e.clientY - previousMousePosition.y
+                };
+
+                const rotationSpeed = 0.005;
+                
+                // Rotate camera around center
+                const spherical = new THREE.Spherical();
+                spherical.setFromVector3(camera.position);
+                spherical.theta -= deltaMove.x * rotationSpeed;
+                spherical.phi -= deltaMove.y * rotationSpeed;
+                spherical.phi = Math.max(0.1, Math.min(Math.PI / 2 - 0.1, spherical.phi));
+                
+                camera.position.setFromSpherical(spherical);
+                camera.lookAt(0, 0, 0);
+
+                previousMousePosition = { x: e.clientX, y: e.clientY };
+            });
+
+            canvas.addEventListener('mouseup', () => isDragging = false);
+            canvas.addEventListener('mouseleave', () => isDragging = false);
+
+            canvas.addEventListener('wheel', (e) => {
+                e.preventDefault();
+                const zoomSpeed = 0.5;
+                const distance = camera.position.length();
+                const newDistance = Math.max(10, Math.min(40, distance + e.deltaY * zoomSpeed * 0.01));
+                camera.position.normalize().multiplyScalar(newDistance);
+            });
+        }
+
+        function rollDice() {
+            if (gameState.gameOver || gameState.diceRolled) return;
+
+            const die1 = document.getElementById('die1');
+            const die2 = document.getElementById('die2');
+            const rollBtn = document.getElementById('roll-btn');
+
+            die1.classList.add('rolling');
+            die2.classList.add('rolling');
+            rollBtn.disabled = true;
+
+            // Rolling animation
+            let rollCount = 0;
+            const rollInterval = setInterval(() => {
+                die1.textContent = getDiceSymbol(Math.floor(Math.random() * 6) + 1);
+                die2.textContent = getDiceSymbol(Math.floor(Math.random() * 6) + 1);
+                rollCount++;
+
+                if (rollCount > 15) {
+                    clearInterval(rollInterval);
+                    
+                    // Final values
+                    gameState.diceValues[0] = Math.floor(Math.random() * 6) + 1;
+                    gameState.diceValues[1] = Math.floor(Math.random() * 6) + 1;
+
+                    die1.textContent = getDiceSymbol(gameState.diceValues[0]);
+                    die2.textContent = getDiceSymbol(gameState.diceValues[1]);
+                    die1.classList.remove('rolling');
+                    die2.classList.remove('rolling');
+
+                    gameState.diceRolled = true;
+                    processDiceRoll();
+                }
+            }, 50);
+        }
+
+        function getDiceSymbol(value) {
+            const symbols = ['⚀', '⚁', '⚂', '⚃', '⚄', '⚅'];
+            return symbols[value - 1];
+        }
+
+        function processDiceRoll() {
+            const total = gameState.diceValues[0] + gameState.diceValues[1];
+            const hasSix = gameState.diceValues[0] === 6 || gameState.diceValues[1] === 6;
+            const doubleSix = gameState.diceValues[0] === 6 && gameState.diceValues[1] === 6;
+
+            document.getElementById('dice-result').textContent = 
+                `Rolled: ${gameState.diceValues[0]} + ${gameState.diceValues[1]} = ${total}`;
+
+            // Check for three consecutive sixes
+            if (hasSix) {
+                gameState.consecutiveSixes++;
+                if (gameState.consecutiveSixes >= 3) {
+                    addLogEntry(`${getCurrentPlayerName()} rolled three sixes! Turn cancelled.`);
+                    showMessage('Three sixes! Turn cancelled!');
+                    gameState.consecutiveSixes = 0;
+                    setTimeout(() => nextTurn(), 1500);
+                    return;
+                }
+            } else {
+                gameState.consecutiveSixes = 0;
+            }
+
+            // Determine available moves
+            gameState.movesRemaining = [...gameState.diceValues];
+            
+            const player = gameState.players[gameState.currentPlayer];
+            const canMoveAny = checkIfCanMove(player);
+
+            if (!canMoveAny) {
+                addLogEntry(`${getCurrentPlayerName()} has no valid moves.`);
+                showMessage('No valid moves!');
+                setTimeout(() => nextTurn(), 1500);
+                return;
+            }
+
+            // Show piece selection
+            showPieceSelection();
+        }
+
+        function checkIfCanMove(player) {
+            for (const piece of player.pieces) {
+                if (piece.userData.state === 'finished') continue;
+
+                for (const diceValue of gameState.movesRemaining) {
+                    if (canMovePiece(piece, diceValue)) {
+                        return true;
+                    }
+                }
+            }
+            return false;
+        }
+
+        function canMovePiece(piece, diceValue) {
+            const userData = piece.userData;
+
+            // Piece is at home - needs 6 to come out
+            if (userData.state === 'home') {
+                return diceValue === 6;
+            }
+
+            // Piece is playing
+            if (userData.state === 'playing') {
+                const newPos = calculateNewPosition(piece, diceValue);
+                return newPos !== null;
+            }
+
+            return false;
+        }
+
+        function calculateNewPosition(piece, diceValue) {
+            const userData = piece.userData;
+            const playerIndex = userData.player;
+            const startPos = CONFIG.START_POSITIONS[playerIndex];
+            const homeEntryPos = (startPos + mainPath.length - 1) % mainPath.length;
+
+            if (userData.homeStretchPosition >= 0) {
+                // Already in home stretch
+                const newHomePos = userData.homeStretchPosition + diceValue;
+                if (newHomePos > homeStretch[playerIndex].length) {
+                    return null; // Can't overshoot
+                }
+                return { type: 'homeStretch', position: newHomePos };
+            }
+
+            // On main path
+            let currentPos = userData.pathPosition;
+            let newPos = (currentPos + diceValue) % mainPath.length;
+
+            // Check if entering home stretch
+            const distanceToEntry = (homeEntryPos - currentPos + mainPath.length) % mainPath.length;
+            if (distanceToEntry > 0 && distanceToEntry <= diceValue) {
+                const remainingSteps = diceValue - distanceToEntry;
+                if (remainingSteps <= homeStretch[playerIndex].length) {
+                    return { type: 'homeStretch', position: remainingSteps };
+                }
+                return null; // Can't overshoot center
+            }
+
+            return { type: 'mainPath', position: newPos };
+        }
+
+        function showPieceSelection() {
+            const player = gameState.players[gameState.currentPlayer];
+            const selectionDiv = document.getElementById('piece-selection');
+            const optionsDiv = document.getElementById('piece-options');
+            
+            optionsDiv.innerHTML = '';
+
+            const colors = ['#ff4444', '#4444ff', '#44ff44', '#ffff44'];
+            
+            player.pieces.forEach((piece, index) => {
+                const option = document.createElement('div');
+                option.className = 'piece-option';
+                option.style.background = colors[gameState.currentPlayer];
+                option.textContent = index + 1;
+
+                const canMove = gameState.movesRemaining.some(d => canMovePiece(piece, d));
+                
+                if (piece.userData.state === 'finished' || !canMove) {
+                    option.classList.add('disabled');
+                } else {
+                    option.onclick = () => selectPiece(index);
+                }
+
+                optionsDiv.appendChild(option);
+            });
+
+            selectionDiv.style.display = 'block';
+            gameState.waitingForSelection = true;
+
+            // Highlight movable pieces
+            highlightMovablePieces();
+        }
+
+        function highlightMovablePieces() {
+            const player = gameState.players[gameState.currentPlayer];
+            
+            player.pieces.forEach(piece => {
+                const canMove = gameState.movesRemaining.some(d => canMovePiece(piece, d));
+                if (canMove && piece.userData.state !== 'finished') {
+                    // Add glow effect
+                    piece.children.forEach(child => {
+                        if (child.material) {
+                            child.material.emissive = new THREE.Color(0x444444);
+                            child.material.emissiveIntensity = 0.5;
+                        }
+                    });
+                }
+            });
+        }
+
+        function clearHighlights() {
+            pieces.forEach(piece => {
+                piece.children.forEach(child => {
+                    if (child.material && child.material.emissive) {
+                        child.material.emissive = new THREE.Color(0x000000);
+                        child.material.emissiveIntensity = 0;
+                    }
+                });
+            });
+        }
+
+        function selectPiece(pieceIndex) {
+            const player = gameState.players[gameState.currentPlayer];
+            const piece = player.pieces[pieceIndex];
+
+            // Find valid dice value for this piece
+            let usedDiceValue = null;
+            for (const diceValue of gameState.movesRemaining) {
+                if (canMovePiece(piece, diceValue)) {
+                    usedDiceValue = diceValue;
+                    break;
+                }
+            }
+
+            if (usedDiceValue === null) {
+                showMessage('Cannot move this piece!');
+                return;
+            }
+
+            // Move the piece
+            movePiece(piece, usedDiceValue);
+
+            // Remove used dice value
+            const diceIndex = gameState.movesRemaining.indexOf(usedDiceValue);
+            gameState.movesRemaining.splice(diceIndex, 1);
+
+            // Check if more moves available
+            if (gameState.movesRemaining.length > 0 && checkIfCanMove(player)) {
+                showPieceSelection();
+            } else {
+                hidePieceSelection();
+                
+                // Check for bonus roll (rolled a 6)
+                const hasSix = gameState.diceValues.includes(6);
+                if (hasSix && !gameState.gameOver) {
+                    addLogEntry(`${getCurrentPlayerName()} gets a bonus roll!`);
+                    showMessage('Bonus roll!');
+                    gameState.diceRolled = false;
+                    document.getElementById('roll-btn').disabled = false;
+                } else {
+                    nextTurn();
+                }
+            }
+        }
+
+        function movePiece(piece, diceValue) {
+            const userData = piece.userData;
+            const playerIndex = userData.player;
+
+            // Coming out of home
+            if (userData.state === 'home' && diceValue === 6) {
+                userData.state = 'playing';
+                userData.pathPosition = CONFIG.START_POSITIONS[playerIndex];
+                
+                const pathPos = mainPath[userData.pathPosition];
+                animateMovement(piece, pathPos.x, 0.7, pathPos.z);
+                
+                addLogEntry(`${getCurrentPlayerName()} brought a piece onto the board!`);
+                checkForCapture(piece);
+                return;
+            }
+
+            // Moving on path
+            const newPosInfo = calculateNewPosition(piece, diceValue);
+            if (newPosInfo === null) return;
+
+            if (newPosInfo.type === 'homeStretch') {
+                userData.homeStretchPosition = newPosInfo.position;
+                
+                if (newPosInfo.position >= homeStretch[playerIndex].length) {
+                    // Reached center - piece finished!
+                    userData.state = 'finished';
+                    gameState.players[playerIndex].finishedPieces++;
+                    animateMovement(piece, 0, 1.5, 0);
+                    addLogEntry(`${getCurrentPlayerName()} finished a piece!`);
+                    
+                    // Check for win
+                    if (gameState.players[playerIndex].finishedPieces >= CONFIG.PIECES_PER_PLAYER) {
+                        gameOver(playerIndex);
+                    }
+                } else {
+                    const homePos = homeStretch[playerIndex][newPosInfo.position];
+                    animateMovement(piece, homePos.x, 0.7, homePos.z);
+                }
+            } else {
+                userData.pathPosition = newPosInfo.position;
+                const pathPos = mainPath[newPosInfo.position];
+                animateMovement(piece, pathPos.x, 0.7, pathPos.z);
+                
+                addLogEntry(`${getCurrentPlayerName()} moved ${diceValue} spaces.`);
+                checkForCapture(piece);
+            }
+
+            updateUI();
+        }
+
+        function animateMovement(piece, targetX, targetY, targetZ) {
+            const startPos = piece.position.clone();
+            const endPos = new THREE.Vector3(targetX, targetY, targetZ);
+            const duration = 500;
+            const startTime = Date.now();
+
+            function animate() {
+                const elapsed = Date.now() - startTime;
+                const progress = Math.min(elapsed / duration, 1);
+                
+                // Ease out cubic
+                const eased = 1 - Math.pow(1 - progress, 3);
+                
+                piece.position.lerpVectors(startPos, endPos, eased);
+                
+                // Add hop effect
+                const hopHeight = Math.sin(progress * Math.PI) * 0.5;
+                piece.position.y = targetY + hopHeight;
+
+                if (progress < 1) {
+                    requestAnimationFrame(animate);
+                } else {
+                    piece.position.set(targetX, targetY, targetZ);
+                }
+            }
+
+            animate();
+        }
+
+        function checkForCapture(movingPiece) {
+            const userData = movingPiece.userData;
+            
+            // Can't capture on safe spots
+            if (CONFIG.SAFE_POSITIONS.includes(userData.pathPosition)) return;
+            
+            // Check for other pieces at same position
+            pieces.forEach(otherPiece => {
+                if (otherPiece === movingPiece) return;
+                if (otherPiece.userData.player === userData.player) return;
+                if (otherPiece.userData.state !== 'playing') return;
+                if (otherPiece.userData.homeStretchPosition >= 0) return;
+                
+                if (otherPiece.userData.pathPosition === userData.pathPosition) {
+                    // Capture!
+                    const capturedPlayer = otherPiece.userData.player;
+                    sendPieceHome(otherPiece);
+                    addLogEntry(`${getCurrentPlayerName()} captured ${gameState.players[capturedPlayer].name}'s piece!`);
+                    showMessage('Captured!');
+                }
+            });
+        }
+
+        function sendPieceHome(piece) {
+            const userData = piece.userData;
+            const playerIndex = userData.player;
+            const pieceIndex = userData.pieceIndex;
+            
+            userData.state = 'home';
+            userData.pathPosition = -1;
+            userData.homeStretchPosition = -1;
+            
+            const homePos = homeBase[playerIndex][pieceIndex];
+            animateMovement(piece, homePos.x, 0.7, homePos.z);
+        }
+
+        function hidePieceSelection() {
+            document.getElementById('piece-selection').style.display = 'none';
+            gameState.waitingForSelection = false;
+            clearHighlights();
+        }
+
+        function skipTurn() {
+            hidePieceSelection();
+            nextTurn();
+        }
+
+        function nextTurn() {
+            clearHighlights();
+            hidePieceSelection();
+            
+            gameState.currentPlayer = (gameState.currentPlayer + 1) % CONFIG.PLAYERS;
+            gameState.diceRolled = false;
+            gameState.movesRemaining = [];
+            
+            document.getElementById('roll-btn').disabled = false;
+            document.getElementById('dice-result').textContent = '';
+            
+            updateUI();
+            addLogEntry(`${getCurrentPlayerName()}'s turn.`);
+        }
+
+        function getCurrentPlayerName() {
+            return gameState.players[gameState.currentPlayer].name;
+        }
+
+        function gameOver(winnerIndex) {
+            gameState.gameOver = true;
+            const winner = gameState.players[winnerIndex];
+            
+            document.getElementById('winner-name').textContent = `${winner.name} Player Wins!`;
+            document.getElementById('winner-modal').classList.add('show');
+            
+            addLogEntry(`🏆 ${winner.name} wins the game!`);
+        }
+
+        function updateUI() {
+            // Update player panels
+            for (let i = 0; i < CONFIG.PLAYERS; i++) {
+                const panel = document.getElementById(`player-${i + 1}`);
+                const player = gameState.players[i];
+                
+                if (i === gameState.currentPlayer) {
+                    panel.classList.add('active');
+                } else {
+                    panel.classList.remove('active');
+                }
+
+                const homeCount = player.pieces.filter(p => p.userData.state === 'home').length;
+                panel.querySelector('.home-count').textContent = homeCount;
+                panel.querySelector('.finish-count').textContent = player.finishedPieces;
+
+                // Update piece indicators
+                const piecesDisplay = panel.querySelector('.pieces-display');
+                piecesDisplay.innerHTML = '';
+                const colors = ['#ff4444', '#4444ff', '#44ff44', '#ffff44'];
+                
+                player.pieces.forEach(piece => {
+                    const indicator = document.createElement('div');
+                    indicator.className = 'piece-indicator';
+                    indicator.style.background = colors[i];
+                    
+                    if (piece.userData.state === 'home') {
+                        indicator.classList.add('home');
+                    } else if (piece.userData.state === 'finished') {
+                        indicator.classList.add('finished');
+                    }
+                    
+                    piecesDisplay.appendChild(indicator);
+                });
+            }
+        }
+
+        function addLogEntry(message) {
+            const logEntries = document.getElementById('log-entries');
+            const entry = document.createElement('div');
+            entry.className = 'log-entry';
+            entry.textContent = message;
+            logEntries.insertBefore(entry, logEntries.firstChild);
+
+            // Keep only last 20 entries
+            while (logEntries.children.length > 20) {
+                logEntries.removeChild(logEntries.lastChild);
+            }
+        }
+
+        function showMessage(text) {
+            const display = document.getElementById('message-display');
+            display.textContent = text;
+            display.style.display = 'block';
+            
+            setTimeout(() => {
+                display.style.display = 'none';
+            }, 2000);
+        }
+
+        function showRules() {
+            document.getElementById('rules-modal').classList.add('show');
+        }
+
+        function closeRules() {
+            document.getElementById('rules-modal').classList.remove('show');
+        }
+
+        function newGame() {
+            document.getElementById('winner-modal').classList.remove('show');
+            initializeGame();
+            document.getElementById('log-entries').innerHTML = '';
+            addLogEntry('New game started! Red goes first.');
+        }
+
+        function onWindowResize() {
+            const container = document.getElementById('canvas-container');
+            camera.aspect = container.clientWidth / container.clientHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(container.clientWidth, container.clientHeight);
+        }
+
+        function onMouseClick(event) {
+            if (!gameState.waitingForSelection) return;
+
+            const container = document.getElementById('canvas-container');
+            const rect = container.getBoundingClientRect();
+            
+            mouse.x = ((event.clientX - rect.left) / rect.width) * 2 - 1;
+            mouse.y = -((event.clientY - rect.top) / rect.height) * 2 + 1;
+
+            raycaster.setFromCamera(mouse, camera);
+            
+            const player = gameState.players[gameState.currentPlayer];
+            const intersects = raycaster.intersectObjects(player.pieces, true);
+
+            if (intersects.length > 0) {
+                let clickedPiece = intersects[0].object;
+                
+                // Find the parent group (the actual piece)
+                while (clickedPiece.parent && !clickedPiece.userData.player !== undefined) {
+                    clickedPiece = clickedPiece.parent;
+                }
+
+                const pieceIndex = player.pieces.findIndex(p => p === clickedPiece || p.children.includes(intersects[0].object));
+                
+                if (pieceIndex !== -1) {
+                    selectPiece(pieceIndex);
+                }
+            }
+        }
+
+        function animate() {
+            requestAnimationFrame(animate);
+
+            // Rotate finished pieces at center
+            pieces.forEach(piece => {
+                if (piece.userData.state === 'finished') {
+                    piece.rotation.y += 0.02;
+                }
+            });
+
+            renderer.render(scene, camera);
+        }
+
+        // Initialize on load
+        window.onload = init;
+    </script>
+</body>
+</html>

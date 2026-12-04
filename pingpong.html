@@ -1,0 +1,180 @@
+```html
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Ping Pong Game</title>
+  <style>
+    body {
+      margin: 0;
+      background: #111;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 100vh;
+      font-family: Arial, sans-serif;
+      color: white;
+      flex-direction: column;
+    }
+
+    h1 {
+      margin-bottom: 10px;
+    }
+
+    canvas {
+      background: black;
+      border: 2px solid white;
+    }
+
+    .info {
+      margin-top: 10px;
+    }
+  </style>
+</head>
+<body>
+  <h1>Ping Pong Game</h1>
+  <canvas id="gameCanvas" width="800" height="400"></canvas>
+  <div class="info">Player: W/S | Computer: Auto</div>
+
+  <script>
+    const canvas = document.getElementById("gameCanvas");
+    const ctx = canvas.getContext("2d");
+
+    const paddleWidth = 10;
+    const paddleHeight = 80;
+    const ballSize = 10;
+
+    let playerY = canvas.height / 2 - paddleHeight / 2;
+    let computerY = canvas.height / 2 - paddleHeight / 2;
+
+    let ballX = canvas.width / 2;
+    let ballY = canvas.height / 2;
+    let ballSpeedX = 5;
+    let ballSpeedY = 4;
+
+    let playerScore = 0;
+    let computerScore = 0;
+
+    const keys = {};
+
+    document.addEventListener("keydown", (e) => {
+      keys[e.key.toLowerCase()] = true;
+    });
+
+    document.addEventListener("keyup", (e) => {
+      keys[e.key.toLowerCase()] = false;
+    });
+
+    function drawRect(x, y, w, h, color = "white") {
+      ctx.fillStyle = color;
+      ctx.fillRect(x, y, w, h);
+    }
+
+    function drawBall(x, y, size, color = "white") {
+      ctx.fillStyle = color;
+      ctx.beginPath();
+      ctx.arc(x, y, size, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    function drawText(text, x, y) {
+      ctx.fillStyle = "white";
+      ctx.font = "24px Arial";
+      ctx.fillText(text, x, y);
+    }
+
+    function update() {
+      // Player movement
+      if (keys["w"] && playerY > 0) {
+        playerY -= 6;
+      }
+      if (keys["s"] && playerY < canvas.height - paddleHeight) {
+        playerY += 6;
+      }
+
+      // Computer AI
+      let computerCenter = computerY + paddleHeight / 2;
+      if (computerCenter < ballY - 10) {
+        computerY += 4;
+      } else if (computerCenter > ballY + 10) {
+        computerY -= 4;
+      }
+
+      // Ball movement
+      ballX += ballSpeedX;
+      ballY += ballSpeedY;
+
+      // Top/bottom wall collision
+      if (ballY - ballSize < 0 || ballY + ballSize > canvas.height) {
+        ballSpeedY *= -1;
+      }
+
+      // Left paddle collision
+      if (
+        ballX - ballSize < 20 &&
+        ballY > playerY &&
+        ballY < playerY + paddleHeight
+      ) {
+        ballSpeedX *= -1;
+      }
+
+      // Right paddle collision
+      if (
+        ballX + ballSize > canvas.width - 20 &&
+        ballY > computerY &&
+        ballY < computerY + paddleHeight
+      ) {
+        ballSpeedX *= -1;
+      }
+
+      // Score check
+      if (ballX < 0) {
+        computerScore++;
+        resetBall();
+      }
+
+      if (ballX > canvas.width) {
+        playerScore++;
+        resetBall();
+      }
+    }
+
+    function resetBall() {
+      ballX = canvas.width / 2;
+      ballY = canvas.height / 2;
+      ballSpeedX *= -1;
+      ballSpeedY = (Math.random() > 0.5 ? 4 : -4);
+    }
+
+    function draw() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      // Middle line
+      for (let i = 0; i < canvas.height; i += 20) {
+        drawRect(canvas.width / 2 - 1, i, 2, 10, "gray");
+      }
+
+      // Paddles
+      drawRect(10, playerY, paddleWidth, paddleHeight);
+      drawRect(canvas.width - 20, computerY, paddleWidth, paddleHeight);
+
+      // Ball
+      drawBall(ballX, ballY, ballSize);
+
+      // Scores
+      drawText(playerScore, canvas.width / 4, 30);
+      drawText(computerScore, (canvas.width * 3) / 4, 30);
+    }
+
+    function gameLoop() {
+      update();
+      draw();
+      requestAnimationFrame(gameLoop);
+    }
+
+    gameLoop();
+  </script>
+</body>
+</html>
+```

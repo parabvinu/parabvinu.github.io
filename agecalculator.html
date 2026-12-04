@@ -1,0 +1,470 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Age & Date Difference Calculator</title>
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: Arial, sans-serif;
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            min-height: 100vh;
+            padding: 30px 15px;
+            color: #222;
+        }
+
+        .container {
+            max-width: 750px;
+            margin: auto;
+            background: white;
+            padding: 30px;
+            border-radius: 18px;
+            box-shadow: 0 10px 35px rgba(0, 0, 0, 0.2);
+        }
+
+        h1 {
+            text-align: center;
+            color: #5a4fcf;
+            margin-bottom: 10px;
+        }
+
+        .subtitle {
+            text-align: center;
+            color: #666;
+            margin-bottom: 28px;
+        }
+
+        h2 {
+            font-size: 21px;
+            margin: 20px 0;
+            color: #444;
+        }
+
+        .form-group {
+            margin-bottom: 18px;
+        }
+
+        label {
+            display: block;
+            font-weight: bold;
+            margin-bottom: 8px;
+        }
+
+        input {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid #ccc;
+            border-radius: 8px;
+            font-size: 16px;
+        }
+
+        button {
+            width: 100%;
+            padding: 13px;
+            border: none;
+            border-radius: 8px;
+            background: #5a4fcf;
+            color: white;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: 0.3s;
+        }
+
+        button:hover {
+            background: #4035a8;
+        }
+
+        .divider {
+            border: none;
+            border-top: 1px solid #ddd;
+            margin: 30px 0;
+        }
+
+        .results {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 14px;
+            margin-top: 22px;
+        }
+
+        .result-card {
+            padding: 18px 10px;
+            border-radius: 10px;
+            background: #f1f0ff;
+            text-align: center;
+            overflow-wrap: anywhere;
+        }
+
+        .result-card h3 {
+            color: #5a4fcf;
+            font-size: 24px;
+            margin-bottom: 7px;
+        }
+
+        .result-card p {
+            font-size: 14px;
+            color: #555;
+        }
+
+        .message {
+            margin-top: 15px;
+            color: #c0392b;
+            font-size: 14px;
+            line-height: 1.5;
+        }
+
+        .note {
+            margin-top: 20px;
+            color: #666;
+            font-size: 13px;
+            line-height: 1.6;
+        }
+
+        @media (max-width: 480px) {
+            .container {
+                padding: 20px 15px;
+            }
+
+            .results {
+                grid-template-columns: 1fr 1fr;
+                gap: 10px;
+            }
+
+            .result-card h3 {
+                font-size: 20px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="container">
+
+    <h1>Age Calculator</h1>
+    <p class="subtitle">Calculate your age from your date of birth</p>
+
+    <div class="form-group">
+        <label for="dob">Date of Birth</label>
+        <input type="date" id="dob">
+    </div>
+
+    <button onclick="calculateAge()">Calculate Age</button>
+
+    <div id="ageResults" class="results" style="display:none;">
+        <div class="result-card">
+            <h3 id="ageYears">0</h3>
+            <p>Years</p>
+        </div>
+
+        <div class="result-card">
+            <h3 id="ageMonths">0</h3>
+            <p>Additional Months</p>
+        </div>
+
+        <div class="result-card">
+            <h3 id="ageDays">0</h3>
+            <p>Additional Days</p>
+        </div>
+
+        <div class="result-card">
+            <h3 id="ageTotalDays">0</h3>
+            <p>Total Days</p>
+        </div>
+    </div>
+
+    <p id="ageMessage" class="message"></p>
+
+    <hr class="divider">
+
+    <h1>Date Difference</h1>
+    <p class="subtitle">Calculate the time between two dates</p>
+
+    <div class="form-group">
+        <label for="startDate">Start Date and Time</label>
+        <input type="datetime-local" id="startDate">
+    </div>
+
+    <div class="form-group">
+        <label for="endDate">End Date and Time</label>
+        <input type="datetime-local" id="endDate">
+    </div>
+
+    <button onclick="calculateDifference()">
+        Calculate Difference
+    </button>
+
+    <p id="diffMessage" class="message"></p>
+
+    <div id="differenceResults" class="results" style="display:none;">
+
+        <div class="result-card">
+            <h3 id="yearsMonths">0</h3>
+            <p>Years and Months</p>
+        </div>
+
+        <div class="result-card">
+            <h3 id="totalMonths">0</h3>
+            <p>Total Months (calendar-based)</p>
+        </div>
+
+        <div class="result-card">
+            <h3 id="weeks">0</h3>
+            <p>Weeks</p>
+        </div>
+
+        <div class="result-card">
+            <h3 id="days">0</h3>
+            <p>Total Days</p>
+        </div>
+
+        <div class="result-card">
+            <h3 id="hours">0</h3>
+            <p>Total Hours</p>
+        </div>
+
+        <div class="result-card">
+            <h3 id="minutes">0</h3>
+            <p>Total Minutes</p>
+        </div>
+
+        <div class="result-card">
+            <h3 id="seconds">0</h3>
+            <p>Total Seconds</p>
+        </div>
+
+        <div class="result-card">
+            <h3 id="weekDays">0</h3>
+            <p>Weeks and Remaining Days</p>
+        </div>
+
+    </div>
+
+    <p class="note">
+        Note: Years and months use calendar dates. Total days, hours,
+        minutes, and seconds are calculated from the elapsed time.
+        Results for very long periods may differ slightly depending
+        on daylight-saving time and the selected time zone.
+    </p>
+
+</div>
+
+<script>
+    // Set date inputs to today's date and time
+    window.addEventListener("DOMContentLoaded", function () {
+        const now = new Date();
+
+        document.getElementById("dob").max =
+            formatDate(now);
+
+        document.getElementById("endDate").value =
+            formatDateTime(now);
+
+        const earlier = new Date(now);
+        earlier.setDate(earlier.getDate() - 7);
+
+        document.getElementById("startDate").value =
+            formatDateTime(earlier);
+    });
+
+    function formatDate(date) {
+        const year = date.getFullYear();
+        const month = String(date.getMonth() + 1).padStart(2, "0");
+        const day = String(date.getDate()).padStart(2, "0");
+
+        return `${year}-${month}-${day}`;
+    }
+
+    function formatDateTime(date) {
+        const year = date.getFullYear();
+        const month = String(date.getMonth() + 1).padStart(2, "0");
+        const day = String(date.getDate()).padStart(2, "0");
+        const hours = String(date.getHours()).padStart(2, "0");
+        const minutes = String(date.getMinutes()).padStart(2, "0");
+
+        return `${year}-${month}-${day}T${hours}:${minutes}`;
+    }
+
+    // Calculate age from date of birth to today
+    function calculateAge() {
+        const dobValue = document.getElementById("dob").value;
+        const message = document.getElementById("ageMessage");
+        const results = document.getElementById("ageResults");
+
+        message.textContent = "";
+        results.style.display = "none";
+
+        if (!dobValue) {
+            message.textContent = "Please select your date of birth.";
+            return;
+        }
+
+        const [year, month, day] = dobValue.split("-").map(Number);
+
+        // Use UTC calendar dates to avoid daylight-saving errors
+        const birth = new Date(Date.UTC(year, month - 1, day));
+        const todayLocal = new Date();
+        const today = new Date(Date.UTC(
+            todayLocal.getFullYear(),
+            todayLocal.getMonth(),
+            todayLocal.getDate()
+        ));
+
+        if (birth > today) {
+            message.textContent =
+                "Date of birth cannot be in the future.";
+            return;
+        }
+
+        let years = today.getUTCFullYear() - birth.getUTCFullYear();
+        let months = today.getUTCMonth() - birth.getUTCMonth();
+        let days = today.getUTCDate() - birth.getUTCDate();
+
+        if (days < 0) {
+            months--;
+
+            const previousMonthDays = new Date(Date.UTC(
+                today.getUTCFullYear(),
+                today.getUTCMonth(),
+                0
+            )).getUTCDate();
+
+            days += previousMonthDays;
+        }
+
+        if (months < 0) {
+            years--;
+            months += 12;
+        }
+
+        const totalDays = Math.floor(
+            (today.getTime() - birth.getTime()) /
+            (1000 * 60 * 60 * 24)
+        );
+
+        document.getElementById("ageYears").textContent = years;
+        document.getElementById("ageMonths").textContent = months;
+        document.getElementById("ageDays").textContent = days;
+        document.getElementById("ageTotalDays").textContent =
+            totalDays.toLocaleString();
+
+        results.style.display = "grid";
+    }
+
+    // Calendar-based years and months between two dates
+    function calendarDifference(start, end) {
+        let years = end.getFullYear() - start.getFullYear();
+        let months = end.getMonth() - start.getMonth();
+
+        if (end.getDate() < start.getDate()) {
+            months--;
+        }
+
+        if (months < 0) {
+            years--;
+            months += 12;
+        }
+
+        // Calendar month difference, ignoring partial months
+        let totalMonths =
+            (end.getFullYear() - start.getFullYear()) * 12 +
+            end.getMonth() - start.getMonth();
+
+        if (end.getDate() < start.getDate()) {
+            totalMonths--;
+        }
+
+        return {
+            years,
+            months,
+            totalMonths: Math.max(0, totalMonths)
+        };
+    }
+
+    // Calculate difference between selected date and time values
+    function calculateDifference() {
+        const startValue =
+            document.getElementById("startDate").value;
+        const endValue =
+            document.getElementById("endDate").value;
+
+        const message = document.getElementById("diffMessage");
+        const results =
+            document.getElementById("differenceResults");
+
+        message.textContent = "";
+        results.style.display = "none";
+
+        if (!startValue || !endValue) {
+            message.textContent =
+                "Please select both the start and end dates.";
+            return;
+        }
+
+        const start = new Date(startValue);
+        const end = new Date(endValue);
+
+        if (isNaN(start.getTime()) || isNaN(end.getTime())) {
+            message.textContent = "Please enter valid dates.";
+            return;
+        }
+
+        if (end < start) {
+            message.textContent =
+                "End date and time must be after the start date.";
+            return;
+        }
+
+        const differenceMs = end.getTime() - start.getTime();
+
+        const totalSeconds = Math.floor(differenceMs / 1000);
+        const totalMinutes = Math.floor(totalSeconds / 60);
+        const totalHours = Math.floor(totalMinutes / 60);
+        const totalDays = Math.floor(
+            differenceMs / (1000 * 60 * 60 * 24)
+        );
+
+        const wholeWeeks = Math.floor(totalDays / 7);
+        const remainingDays = totalDays % 7;
+
+        const calendar = calendarDifference(start, end);
+
+        document.getElementById("yearsMonths").textContent =
+            `${calendar.years}y ${calendar.months}m`;
+
+        document.getElementById("totalMonths").textContent =
+            calendar.totalMonths.toLocaleString();
+
+        document.getElementById("weeks").textContent =
+            wholeWeeks.toLocaleString();
+
+        document.getElementById("days").textContent =
+            totalDays.toLocaleString();
+
+        document.getElementById("hours").textContent =
+            totalHours.toLocaleString();
+
+        document.getElementById("minutes").textContent =
+            totalMinutes.toLocaleString();
+
+        document.getElementById("seconds").textContent =
+            totalSeconds.toLocaleString();
+
+        document.getElementById("weekDays").textContent =
+            `${wholeWeeks}w ${remainingDays}d`;
+
+        results.style.display = "grid";
+    }
+</script>
+
+</body>
+</html>

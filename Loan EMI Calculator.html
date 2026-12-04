@@ -1,0 +1,309 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Loan EMI Calculator</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Instrument+Sans:wght@400;500;600;700&display=swap">
+<style>
+  /* Layout: inputs panel on the left, EMI result and breakdown on the right; stacks on phones. */
+  :root {
+    --bg: #f3f6f7;
+    --surface: #ffffff;
+    --surface-2: #eaf0f1;
+    --fg: #14232a;
+    --muted: #55686f;
+    --line: #d3dde0;
+    --accent: #0b6e69;
+    --accent-fg: #ffffff;
+    --interest: #c8782a;
+    --danger: #b3261e;
+    --font-body: "Instrument Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+    --font-num: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, monospace;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #0e1a1e;
+      --surface: #15262b;
+      --surface-2: #1c3238;
+      --fg: #e6eff1;
+      --muted: #93a8ae;
+      --line: #28414a;
+      --accent: #43c0b6;
+      --accent-fg: #06201e;
+      --interest: #e59a52;
+      --danger: #ff8a80;
+      color-scheme: dark;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #0e1a1e;
+    --surface: #15262b;
+    --surface-2: #1c3238;
+    --fg: #e6eff1;
+    --muted: #93a8ae;
+    --line: #28414a;
+    --accent: #43c0b6;
+    --accent-fg: #06201e;
+    --interest: #e59a52;
+    --danger: #ff8a80;
+    color-scheme: dark;
+  }
+
+  * { box-sizing: border-box; }
+  body {
+    background: var(--bg);
+    color: var(--fg);
+    font-family: var(--font-body);
+    font-size: 15px;
+    line-height: 1.5;
+    padding-block: 28px 40px;
+    padding-left: max(16px, env(safe-area-inset-left, 0px));
+    padding-right: max(16px, env(safe-area-inset-right, 0px));
+  }
+  .wrap { max-width: 1040px; margin: 0 auto; display: flex; flex-direction: column; gap: 20px; }
+  header { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; flex-wrap: wrap; }
+  h1 { font-size: clamp(1.5rem, 4vw, 2rem); line-height: 1.15; margin: 0; letter-spacing: -0.01em; text-wrap: balance; }
+  header p { margin: 4px 0 0; color: var(--muted); }
+  .cur-pick { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 13px; }
+
+  .grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 20px; align-items: start; }
+  @media (max-width: 760px) { .grid { grid-template-columns: minmax(0, 1fr); } }
+
+  .panel { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 22px; display: flex; flex-direction: column; gap: 20px; min-width: 0; }
+  .panel h2 { font-size: 13px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); margin: 0; font-weight: 600; }
+
+  .field { display: flex; flex-direction: column; gap: 8px; }
+  .field label { font-weight: 600; font-size: 14px; display: flex; justify-content: space-between; gap: 8px; align-items: baseline; }
+  .field .hint { font-weight: 400; color: var(--muted); font-size: 12.5px; font-family: var(--font-num); }
+  .input-row { display: flex; align-items: center; background: var(--surface-2); border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+  .input-row:focus-within { outline: 2px solid var(--accent); outline-offset: 1px; }
+  .input-row .affix { padding: 0 12px; color: var(--muted); font-family: var(--font-num); font-size: 14px; white-space: nowrap; }
+  .input-row input { flex: 1; min-width: 0; border: 0; background: transparent; color: var(--fg); font-family: var(--font-num); font-size: 17px; padding: 11px 12px; outline: none; font-variant-numeric: tabular-nums; }
+  .input-row .affix + input { padding-left: 0; }
+  select { background: var(--surface-2); color: var(--fg); border: 1px solid var(--line); border-radius: 8px; font: inherit; padding: 6px 8px; }
+  select:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+  input[type="range"] { width: 100%; accent-color: var(--accent); margin: 0; }
+  input[type="range"]:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+  .error { color: var(--danger); font-size: 13px; min-height: 1.3em; margin: 0; }
+
+  .emi-box { background: var(--accent); color: var(--accent-fg); border-radius: 8px; padding: 20px; display: flex; flex-direction: column; gap: 4px; }
+  .emi-box .lbl { font-size: 13px; text-transform: uppercase; letter-spacing: 0.08em; font-weight: 600; opacity: 0.85; }
+  .emi-box .val { font-family: var(--font-num); font-size: clamp(2rem, 7vw, 2.75rem); font-weight: 500; line-height: 1.1; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+  .emi-box .sub { font-size: 13px; opacity: 0.85; }
+
+  .stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 20px; margin: 0; }
+  .stats div { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+  .stats dt { color: var(--muted); font-size: 13px; }
+  .stats dd { margin: 0; font-family: var(--font-num); font-size: 17px; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+
+  .split { display: flex; flex-direction: column; gap: 10px; }
+  .bar { display: flex; height: 14px; border-radius: 7px; overflow: hidden; background: var(--surface-2); }
+  .bar .p { background: var(--accent); }
+  .bar .i { background: var(--interest); }
+  .legend { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 13px; color: var(--muted); }
+  .legend span::before { content: ""; display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 6px; background: var(--accent); }
+  .legend .li::before { background: var(--interest); }
+
+  .table-scroll { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-family: var(--font-num); font-size: 13.5px; font-variant-numeric: tabular-nums; min-width: 460px; }
+  th, td { text-align: right; padding: 9px 10px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+  th:first-child, td:first-child { text-align: left; }
+  th { font-family: var(--font-body); font-size: 12px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); font-weight: 600; }
+  tbody tr:last-child td { border-bottom: 0; }
+
+  .note { color: var(--muted); font-size: 12.5px; margin: 0; }
+  @media (prefers-reduced-motion: no-preference) { .bar span { transition: width 0.25s ease; } }
+</style>
+
+<div class="wrap">
+  <header>
+    <div>
+      <h1>Loan EMI Calculator</h1>
+      <p>Enter the price, down payment, rate and term to see your monthly EMI.</p>
+    </div>
+    <div class="cur-pick">
+      <label for="cur">Currency</label>
+      <select id="cur">
+        <option value="INR" selected>₹ INR</option>
+        <option value="USD">$ USD</option>
+        <option value="EUR">€ EUR</option>
+        <option value="GBP">£ GBP</option>
+      </select>
+    </div>
+  </header>
+
+  <div class="grid">
+    <section class="panel" aria-label="Loan details">
+      <h2>Loan details</h2>
+
+      <div class="field">
+        <label for="principal">Principal (total price) <span class="hint" id="principalWords"></span></label>
+        <div class="input-row"><span class="affix" data-sym>₹</span><input id="principal" type="number" inputmode="decimal" min="0" step="1000" value="5000000"></div>
+      </div>
+
+      <div class="field">
+        <label for="down">Down payment <span class="hint" id="downPct"></span></label>
+        <div class="input-row"><span class="affix" data-sym>₹</span><input id="down" type="number" inputmode="decimal" min="0" step="1000" value="1000000"></div>
+      </div>
+
+      <div class="field">
+        <label for="rate">Interest rate (per year) <span class="hint" id="rateOut"></span></label>
+        <div class="input-row"><input id="rate" type="number" inputmode="decimal" min="0" max="50" step="0.05" value="8.5"><span class="affix">% p.a.</span></div>
+        <input id="rateRange" type="range" min="0" max="25" step="0.05" value="8.5" aria-label="Interest rate slider">
+      </div>
+
+      <div class="field">
+        <label for="years">Number of years <span class="hint" id="yearsOut"></span></label>
+        <div class="input-row"><input id="years" type="number" inputmode="decimal" min="1" max="40" step="1" value="20"><span class="affix">years</span></div>
+        <input id="yearsRange" type="range" min="1" max="40" step="1" value="20" aria-label="Loan term slider">
+      </div>
+
+      <p class="error" id="error" role="alert"></p>
+      <p class="note">The values above are an example. Replace them with your own.</p>
+    </section>
+
+    <section class="panel" aria-label="Results" aria-live="polite">
+      <h2>Your repayment</h2>
+      <div class="emi-box">
+        <span class="lbl">Monthly EMI</span>
+        <span class="val" id="emi">–</span>
+        <span class="sub" id="emiSub"></span>
+      </div>
+
+      <dl class="stats">
+        <div><dt>Loan amount</dt><dd id="loanAmt">–</dd></div>
+        <div><dt>Down payment</dt><dd id="downAmt">–</dd></div>
+        <div><dt>Total interest</dt><dd id="totalInt">–</dd></div>
+        <div><dt>Total payment</dt><dd id="totalPay">–</dd></div>
+      </dl>
+
+      <div class="split">
+        <div class="bar" role="img" aria-label="Share of principal and interest in total payment">
+          <span class="p" id="barP" style="width:50%"></span>
+          <span class="i" id="barI" style="width:50%"></span>
+        </div>
+        <div class="legend">
+          <span id="legP">Principal</span>
+          <span class="li" id="legI">Interest</span>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <section class="panel" aria-label="Year-by-year schedule">
+    <h2>Year-by-year schedule</h2>
+    <div class="table-scroll">
+      <table>
+        <thead>
+          <tr><th>Year</th><th>Principal paid</th><th>Interest paid</th><th>Balance</th></tr>
+        </thead>
+        <tbody id="schedule"></tbody>
+      </table>
+    </div>
+  </section>
+</div>
+
+<script>
+  (function () {
+    var LOCALE = { INR: "en-IN", USD: "en-US", EUR: "en-IE", GBP: "en-GB" };
+    var SYMBOL = { INR: "₹", USD: "$", EUR: "€", GBP: "£" };
+    function $(id) { return document.getElementById(id); }
+
+    function money(v) {
+      var c = $("cur").value;
+      return new Intl.NumberFormat(LOCALE[c], { style: "currency", currency: c, maximumFractionDigits: 0 }).format(v);
+    }
+
+    function words(v) {
+      if (!(v > 0)) return "";
+      if ($("cur").value === "INR") {
+        if (v >= 1e7) return (v / 1e7).toFixed(2).replace(/\.?0+$/, "") + " crore";
+        if (v >= 1e5) return (v / 1e5).toFixed(2).replace(/\.?0+$/, "") + " lakh";
+        return "";
+      }
+      if (v >= 1e6) return (v / 1e6).toFixed(2).replace(/\.?0+$/, "") + " million";
+      return "";
+    }
+
+    function num(id) { var n = parseFloat($(id).value); return isNaN(n) ? 0 : n; }
+
+    function clearResults() {
+      ["emi", "loanAmt", "downAmt", "totalInt", "totalPay"].forEach(function (id) { $(id).textContent = "–"; });
+      $("emiSub").textContent = "";
+      $("schedule").innerHTML = "";
+      $("barP").style.width = "50%";
+      $("barI").style.width = "50%";
+      $("legP").textContent = "Principal";
+      $("legI").textContent = "Interest";
+    }
+
+    function calculate() {
+      var P = num("principal"), D = num("down"), annual = num("rate"), yrs = num("years");
+      var sym = SYMBOL[$("cur").value];
+      document.querySelectorAll("[data-sym]").forEach(function (el) { el.textContent = sym; });
+
+      $("principalWords").textContent = words(P);
+      $("downPct").textContent = P > 0 ? ((D / P) * 100).toFixed(1) + "% of price" : "";
+      $("rateOut").textContent = annual.toFixed(2) + "%";
+      $("yearsOut").textContent = yrs + (yrs === 1 ? " year" : " years") + " · " + Math.round(yrs * 12) + " months";
+
+      var err = "";
+      if (P <= 0) err = "Enter a principal amount greater than zero.";
+      else if (D < 0) err = "Down payment cannot be negative.";
+      else if (D >= P) err = "Down payment must be less than the principal.";
+      else if (annual < 0) err = "Interest rate cannot be negative.";
+      else if (yrs < 1) err = "Enter at least 1 year.";
+      $("error").textContent = err;
+      if (err) { clearResults(); return; }
+
+      var loan = P - D;
+      var n = Math.round(yrs * 12);
+      var r = annual / 12 / 100;
+      var emi = r === 0 ? loan / n : loan * r * Math.pow(1 + r, n) / (Math.pow(1 + r, n) - 1);
+      var total = emi * n;
+      var interest = total - loan;
+
+      $("emi").textContent = money(emi);
+      $("emiSub").textContent = "for " + n + " months";
+      $("loanAmt").textContent = money(loan);
+      $("downAmt").textContent = money(D);
+      $("totalInt").textContent = money(interest);
+      $("totalPay").textContent = money(total);
+
+      var pShare = (loan / total) * 100;
+      $("barP").style.width = pShare + "%";
+      $("barI").style.width = (100 - pShare) + "%";
+      $("legP").textContent = "Principal " + pShare.toFixed(1) + "%";
+      $("legI").textContent = "Interest " + (100 - pShare).toFixed(1) + "%";
+
+      var balance = loan, rows = "", yp = 0, yi = 0;
+      for (var m = 1; m <= n; m++) {
+        var intPart = balance * r;
+        var prinPart = emi - intPart;
+        balance = Math.max(0, balance - prinPart);
+        yp += prinPart;
+        yi += intPart;
+        if (m % 12 === 0 || m === n) {
+          rows += "<tr><td>" + Math.ceil(m / 12) + "</td><td>" + money(yp) + "</td><td>" + money(yi) + "</td><td>" + money(balance < 0.5 ? 0 : balance) + "</td></tr>";
+          yp = 0; yi = 0;
+        }
+      }
+      $("schedule").innerHTML = rows;
+    }
+
+    // keep number inputs and sliders in sync
+    function link(numId, rangeId) {
+      var a = $(numId), b = $(rangeId);
+      a.addEventListener("input", function () { b.value = a.value; calculate(); });
+      b.addEventListener("input", function () { a.value = b.value; calculate(); });
+    }
+    link("rate", "rateRange");
+    link("years", "yearsRange");
+    ["principal", "down"].forEach(function (id) { $(id).addEventListener("input", calculate); });
+    $("cur").addEventListener("change", calculate);
+
+    calculate();
+  })();
+</script>
+
+</body></html>

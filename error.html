@@ -1,0 +1,222 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>404 – Lost in Space</title>
+
+<!-- jQuery -->
+<script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+
+<!-- Typed.js -->
+<script src="https://cdn.jsdelivr.net/npm/typed.js@2.0.12"></script>
+
+<style>
+/* ===== PALETTE ===== */
+body.palette-aurora {
+  --bg-1:#0b1220;
+  --bg-2:#111827;
+  --brand:#7c3aed;
+  --accent:#22d3ee;
+  --glow:#7c3aed88;
+}
+
+html, body {
+  margin: 0;
+  padding: 0;
+  height: 100%;
+  background: radial-gradient(circle at top, var(--bg-2), var(--bg-1));
+  overflow: hidden;
+  font-family: "Courier New", monospace;
+  color: #e5e7eb;
+}
+
+canvas {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+}
+
+/* ===== CONTENT ===== */
+.container {
+  position: relative;
+  z-index: 2;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  text-align: center;
+}
+
+/* ===== GLITCH 404 ===== */
+.glitch {
+  font-size: 96px;
+  font-weight: bold;
+  color: var(--brand);
+  position: relative;
+  text-shadow: 0 0 30px var(--glow);
+  animation: flicker 3s infinite;
+}
+
+.glitch::before,
+.glitch::after {
+  content: "404";
+  position: absolute;
+  left: 0;
+}
+
+.glitch::before {
+  animation: glitch1 1.5s infinite;
+  color: var(--accent);
+}
+
+.glitch::after {
+  animation: glitch2 1s infinite;
+  color: #fff;
+}
+
+@keyframes glitch1 {
+  0% { transform: translate(2px,-2px); opacity: .6;}
+  50% { transform: translate(-2px,2px); opacity: .3;}
+}
+
+@keyframes glitch2 {
+  0% { transform: translate(-1px,1px); opacity: .4;}
+  50% { transform: translate(1px,-1px); opacity: .2;}
+}
+
+@keyframes flicker {
+  0%, 100% { opacity: 1; }
+  50% { opacity: .8; }
+}
+
+/* ===== TYPED TEXT ===== */
+.text {
+  margin-top: 20px;
+  font-size: 22px;
+  max-width: 600px;
+  line-height: 1.6;
+}
+
+/* Terminal cursor */
+.typed-cursor {
+  font-size: 22px;
+  color: var(--accent);
+  animation: blink 1s infinite;
+}
+
+@keyframes blink {
+  50% { opacity: 0; }
+}
+
+/* ===== BUTTON ===== */
+.home {
+  margin-top: 30px;
+  padding: 12px 30px;
+  border: 1px solid var(--brand);
+  color: var(--brand);
+  text-decoration: none;
+  border-radius: 6px;
+  transition: .3s;
+}
+
+.home:hover {
+  background: var(--brand);
+  color: #fff;
+  box-shadow: 0 0 20px var(--glow);
+}
+
+/* ===== COUNTDOWN ===== */
+.countdown {
+  margin-top: 20px;
+  font-size: 14px;
+  opacity: .8;
+}
+</style>
+</head>
+
+<body class="palette-aurora">
+
+<canvas id="bg"></canvas>
+
+<div class="container">
+  <div class="glitch">404</div>
+  <div class="text"></div>
+  <a href="/" class="home">Return Home</a>
+  <div class="countdown">Redirecting in <span id="sec">10</span>s…</div>
+</div>
+
+<!-- Typing sound -->
+<audio id="typeSound" src="https://assets.mixkit.co/sfx/preview/mixkit-keyboard-typing-1386.mp3" preload="auto"></audio>
+
+<script>
+/* ===== BACKGROUND PIPES ===== */
+const canvas = document.getElementById("bg");
+const ctx = canvas.getContext("2d");
+let size = 14;
+
+function resize() {
+  canvas.width = innerWidth;
+  canvas.height = innerHeight;
+}
+resize();
+addEventListener("resize", resize);
+
+let x = canvas.width / 2;
+let y = canvas.height / 2;
+let dir = Math.floor(Math.random() * 4);
+
+function drawPipe() {
+  ctx.fillStyle = "rgba(124,58,237,0.4)";
+  ctx.fillRect(x, y, size, size);
+
+  if (Math.random() < .15) dir = Math.floor(Math.random() * 4);
+
+  if (dir === 0) x += size;
+  if (dir === 1) x -= size;
+  if (dir === 2) y += size;
+  if (dir === 3) y -= size;
+
+  if (x < 0) x = canvas.width;
+  if (y < 0) y = canvas.height;
+  if (x > canvas.width) x = 0;
+  if (y > canvas.height) y = 0;
+}
+
+setInterval(drawPipe, 25);
+
+/* ===== TYPED TEXT ===== */
+$(function () {
+  const sound = document.getElementById("typeSound");
+
+  $(".text").typed({
+    strings: [
+      "Oops! It looks like you're lost.<br/>^1000" +
+      "Sorry about that.<br/>^1000" +
+      "Let me try and help you find your way home...^1000"
+    ],
+    typeSpeed: 30,
+    showCursor: true,
+    preStringTyped: () => {
+      sound.currentTime = 0;
+      sound.play();
+    }
+  });
+});
+
+/* ===== AUTO REDIRECT ===== */
+let seconds = 10;
+const secEl = document.getElementById("sec");
+
+const timer = setInterval(() => {
+  seconds--;
+  secEl.textContent = seconds;
+  if (seconds <= 0) {
+    clearInterval(timer);
+    location.href = "/";
+  }
+}, 1000);
+</script>
+
+</body>
+</html>

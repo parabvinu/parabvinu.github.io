@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>3D Pipe Screensaver</title>
+<script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+
+<style>
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: #05070d;
+    overflow: hidden;
+  }
+
+  canvas {
+    display: block;
+  }
+</style>
+</head>
+<body>
+
+<canvas id="pipe"></canvas>
+
+<script>
+$(function () {
+  const canvas = document.getElementById("pipe");
+  const ctx = canvas.getContext("2d");
+
+  const size = 14;
+  const speed = 25;
+  let color = randomColor();
+  let lastColorChange = Date.now();
+
+  function resize() {
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
+  }
+  resize();
+  $(window).on("resize", resize);
+
+  function randomColor() {
+    return `hsl(${Math.random() * 360}, 85%, 55%)`;
+  }
+
+  let x = Math.floor(canvas.width / 2 / size) * size;
+  let y = Math.floor(canvas.height / 2 / size) * size;
+  let dir = Math.floor(Math.random() * 4);
+
+  function draw3DPipe(x, y, baseColor) {
+    // base
+    ctx.fillStyle = baseColor;
+    ctx.fillRect(x, y, size, size);
+
+    // highlight (top-left)
+    ctx.fillStyle = "rgba(255,255,255,0.25)";
+    ctx.fillRect(x, y, size, size / 4);
+
+    // shadow (bottom-right)
+    ctx.fillStyle = "rgba(0,0,0,0.3)";
+    ctx.fillRect(x, y + size * 0.75, size, size / 4);
+  }
+
+  function step() {
+    // change color every 3 seconds
+    if (Date.now() - lastColorChange > 3000) {
+      color = randomColor();
+      lastColorChange = Date.now();
+    }
+
+    draw3DPipe(x, y, color);
+
+    if (Math.random() < 0.15) {
+      dir = Math.floor(Math.random() * 4);
+    }
+
+    switch (dir) {
+      case 0: x += size; break;
+      case 1: x -= size; break;
+      case 2: y += size; break;
+      case 3: y -= size; break;
+    }
+
+    // wrap around screen
+    if (x < 0) x = canvas.width;
+    if (y < 0) y = canvas.height;
+    if (x > canvas.width) x = 0;
+    if (y > canvas.height) y = 0;
+  }
+
+  setInterval(step, speed);
+});
+</script>
+
+</body>
+</html>

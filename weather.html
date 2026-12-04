@@ -1,0 +1,811 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>WeatherViz — Live Weather Map</title>
+
+    <!-- Leaflet CSS -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: #0a0e17;
+            color: #fff;
+            overflow: hidden;
+        }
+
+        /* ===== TOP NAVBAR ===== */
+        .navbar {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            z-index: 1000;
+            background: rgba(10, 14, 23, 0.9);
+            backdrop-filter: blur(12px);
+            display: flex;
+            align-items: center;
+            padding: 8px 20px;
+            border-bottom: 1px solid rgba(255,255,255,0.08);
+        }
+
+        .navbar .logo {
+            font-size: 20px;
+            font-weight: 700;
+            background: linear-gradient(135deg, #38bdf8, #818cf8);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .search-box {
+            margin-left: 30px;
+            display: flex;
+            align-items: center;
+            background: rgba(255,255,255,0.07);
+            border-radius: 8px;
+            padding: 6px 14px;
+            border: 1px solid rgba(255,255,255,0.1);
+        }
+
+        .search-box input {
+            background: transparent;
+            border: none;
+            outline: none;
+            color: #fff;
+            font-size: 14px;
+            width: 220px;
+        }
+
+        .search-box input::placeholder { color: rgba(255,255,255,0.4); }
+
+        .search-box button {
+            background: #38bdf8;
+            border: none;
+            color: #0a0e17;
+            padding: 4px 12px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: 600;
+            font-size: 13px;
+            margin-left: 8px;
+        }
+
+        .navbar-right {
+            margin-left: auto;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 13px;
+            color: rgba(255,255,255,0.6);
+        }
+
+        /* ===== MAP ===== */
+        #map {
+            width: 100%;
+            height: 100vh;
+            z-index: 1;
+        }
+
+        /* ===== LEFT SIDEBAR — Layer Controls ===== */
+        .sidebar-left {
+            position: fixed;
+            top: 60px;
+            left: 12px;
+            z-index: 1000;
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+
+        .layer-btn {
+            width: 50px;
+            height: 50px;
+            border-radius: 12px;
+            background: rgba(10, 14, 23, 0.85);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255,255,255,0.1);
+            color: rgba(255,255,255,0.7);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            font-size: 10px;
+            transition: all 0.2s;
+        }
+
+        .layer-btn:hover { background: rgba(56, 189, 248, 0.15); border-color: #38bdf8; }
+        .layer-btn.active { background: rgba(56, 189, 248, 0.25); border-color: #38bdf8; color: #38bdf8; }
+        .layer-btn .icon { font-size: 20px; }
+
+        /* ===== RIGHT PANEL — Weather Info ===== */
+        .info-panel {
+            position: fixed;
+            top: 60px;
+            right: 12px;
+            z-index: 1000;
+            width: 280px;
+            background: rgba(10, 14, 23, 0.88);
+            backdrop-filter: blur(14px);
+            border-radius: 16px;
+            border: 1px solid rgba(255,255,255,0.08);
+            padding: 20px;
+            display: none;
+        }
+
+        .info-panel.visible { display: block; }
+
+        .info-panel h3 {
+            font-size: 16px;
+            margin-bottom: 4px;
+            color: #38bdf8;
+        }
+
+        .info-panel .location-name {
+            font-size: 22px;
+            font-weight: 700;
+            margin-bottom: 16px;
+        }
+
+        .weather-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+        }
+
+        .weather-card {
+            background: rgba(255,255,255,0.04);
+            border-radius: 10px;
+            padding: 12px;
+            text-align: center;
+        }
+
+        .weather-card .label {
+            font-size: 10px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: rgba(255,255,255,0.45);
+            margin-bottom: 6px;
+        }
+
+        .weather-card .value {
+            font-size: 22px;
+            font-weight: 700;
+        }
+
+        .weather-card .unit {
+            font-size: 11px;
+            color: rgba(255,255,255,0.5);
+        }
+
+        .temp-card .value { color: #f97316; }
+        .wind-card .value { color: #38bdf8; }
+        .pressure-card .value { color: #a78bfa; }
+        .humidity-card .value { color: #34d399; }
+
+        .wind-direction {
+            margin-top: 12px;
+            background: rgba(255,255,255,0.04);
+            border-radius: 10px;
+            padding: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 12px;
+        }
+
+        .compass-arrow {
+            width: 40px;
+            height: 40px;
+            border: 2px solid rgba(56, 189, 248, 0.3);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: transform 0.5s ease;
+        }
+
+        .compass-arrow::after {
+            content: '▲';
+            color: #38bdf8;
+            font-size: 18px;
+        }
+
+        .rain-forecast {
+            margin-top: 12px;
+            background: rgba(255,255,255,0.04);
+            border-radius: 10px;
+            padding: 12px;
+        }
+
+        .rain-forecast .label {
+            font-size: 10px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: rgba(255,255,255,0.45);
+            margin-bottom: 8px;
+        }
+
+        .rain-bars {
+            display: flex;
+            align-items: flex-end;
+            gap: 3px;
+            height: 50px;
+        }
+
+        .rain-bar {
+            flex: 1;
+            background: linear-gradient(to top, #38bdf8, #818cf8);
+            border-radius: 3px 3px 0 0;
+            min-height: 2px;
+            transition: height 0.3s;
+        }
+
+        .rain-hours {
+            display: flex;
+            gap: 3px;
+            margin-top: 4px;
+        }
+
+        .rain-hours span {
+            flex: 1;
+            text-align: center;
+            font-size: 8px;
+            color: rgba(255,255,255,0.3);
+        }
+
+        /* ===== BOTTOM LEGEND ===== */
+        .legend {
+            position: fixed;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 1000;
+            background: rgba(10, 14, 23, 0.85);
+            backdrop-filter: blur(10px);
+            border-radius: 10px;
+            border: 1px solid rgba(255,255,255,0.08);
+            padding: 8px 20px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 11px;
+        }
+
+        .legend-gradient {
+            width: 200px;
+            height: 10px;
+            border-radius: 5px;
+        }
+
+        .legend-temp {
+            background: linear-gradient(to right, #3b82f6, #22d3ee, #34d399, #fbbf24, #f97316, #ef4444);
+        }
+
+        .legend-wind {
+            background: linear-gradient(to right, #1e3a5f, #38bdf8, #818cf8, #f472b6, #ef4444);
+        }
+
+        .legend-pressure {
+            background: linear-gradient(to right, #312e81, #6366f1, #a78bfa, #e0e7ff);
+        }
+
+        .legend-rain {
+            background: linear-gradient(to right, #064e3b, #34d399, #fbbf24, #ef4444);
+        }
+
+        /* ===== LOADING ===== */
+        .loading-overlay {
+            position: fixed;
+            inset: 0;
+            z-index: 9999;
+            background: #0a0e17;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            transition: opacity 0.5s;
+        }
+
+        .loading-overlay.hidden { opacity: 0; pointer-events: none; }
+
+        .spinner {
+            width: 40px;
+            height: 40px;
+            border: 3px solid rgba(255,255,255,0.1);
+            border-top-color: #38bdf8;
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+        }
+
+        @keyframes spin { to { transform: rotate(360deg); } }
+
+        .loading-text { margin-top: 16px; color: rgba(255,255,255,0.5); font-size: 14px; }
+
+        /* ===== CANVAS OVERLAY FOR WIND PARTICLES ===== */
+        #wind-canvas {
+            position: fixed;
+            inset: 0;
+            z-index: 500;
+            pointer-events: none;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- LOADING -->
+    <div class="loading-overlay" id="loadingOverlay">
+        <div class="spinner"></div>
+        <div class="loading-text">Loading weather data...</div>
+    </div>
+
+    <!-- NAVBAR -->
+    <nav class="navbar">
+        <div class="logo">🌍 WeatherViz</div>
+        <div class="search-box">
+            <input type="text" id="searchInput" placeholder="Search city..." />
+            <button onclick="searchCity()">Go</button>
+        </div>
+        <div class="navbar-right">
+            <span id="currentTime"></span>
+        </div>
+    </nav>
+
+    <!-- LEFT SIDEBAR — Layer buttons -->
+    <div class="sidebar-left">
+        <div class="layer-btn active" data-layer="temp" onclick="switchLayer('temp')">
+            <span class="icon">🌡️</span>
+            Temp
+        </div>
+        <div class="layer-btn" data-layer="wind" onclick="switchLayer('wind')">
+            <span class="icon">💨</span>
+            Wind
+        </div>
+        <div class="layer-btn" data-layer="pressure" onclick="switchLayer('pressure')">
+            <span class="icon">🔵</span>
+            Press
+        </div>
+        <div class="layer-btn" data-layer="rain" onclick="switchLayer('rain')">
+            <span class="icon">🌧️</span>
+            Rain
+        </div>
+        <div class="layer-btn" data-layer="clouds" onclick="switchLayer('clouds')">
+            <span class="icon">☁️</span>
+            Cloud
+        </div>
+    </div>
+
+    <!-- RIGHT INFO PANEL -->
+    <div class="info-panel" id="infoPanel">
+        <h3>Weather Info</h3>
+        <div class="location-name" id="locationName">—</div>
+
+        <div class="weather-grid">
+            <div class="weather-card temp-card">
+                <div class="label">Temperature</div>
+                <div class="value" id="tempValue">—</div>
+                <div class="unit">°C</div>
+            </div>
+            <div class="weather-card wind-card">
+                <div class="label">Wind Speed</div>
+                <div class="value" id="windValue">—</div>
+                <div class="unit">km/h</div>
+            </div>
+            <div class="weather-card pressure-card">
+                <div class="label">Pressure</div>
+                <div class="value" id="pressureValue">—</div>
+                <div class="unit">hPa</div>
+            </div>
+            <div class="weather-card humidity-card">
+                <div class="label">Humidity</div>
+                <div class="value" id="humidityValue">—</div>
+                <div class="unit">%</div>
+            </div>
+        </div>
+
+        <div class="wind-direction">
+            <div class="compass-arrow" id="compassArrow"></div>
+            <div>
+                <div style="font-size:12px;color:rgba(255,255,255,0.5)">Wind Direction</div>
+                <div style="font-size:16px;font-weight:700" id="windDirText">—</div>
+            </div>
+        </div>
+
+        <div class="rain-forecast">
+            <div class="label">Rain Forecast (next 8h)</div>
+            <div class="rain-bars" id="rainBars"></div>
+            <div class="rain-hours" id="rainHours"></div>
+        </div>
+    </div>
+
+    <!-- BOTTOM LEGEND -->
+    <div class="legend" id="legend">
+        <span id="legendMin">-30°C</span>
+        <div class="legend-gradient legend-temp" id="legendBar"></div>
+        <span id="legendMax">45°C</span>
+    </div>
+
+    <!-- MAP -->
+    <div id="map"></div>
+
+    <!-- WIND PARTICLES CANVAS -->
+    <canvas id="wind-canvas"></canvas>
+
+    <!-- Leaflet JS -->
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+    <script>
+        // ============================================================
+        //  CONFIG — Replace with your OpenWeatherMap API Key
+        // ============================================================
+        const OWM_API_KEY = '940477a08af9ce2ea4415d65376bcaf7';
+        // Get free key at: https://openweathermap.org/api
+
+        // ============================================================
+        //  MAP INITIALIZATION
+        // ============================================================
+        const map = L.map('map', {
+            center: [20, 78],
+            zoom: 5,
+            zoomControl: false,
+            attributionControl: false
+        });
+
+        // Dark base layer
+        L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
+            maxZoom: 19
+        }).addTo(map);
+
+        // Zoom control — bottom right
+        L.control.zoom({ position: 'bottomright' }).addTo(map);
+
+        // ============================================================
+        //  WEATHER TILE LAYERS (OpenWeatherMap)
+        // ============================================================
+        const weatherLayers = {};
+
+        const layerConfig = {
+            temp: {
+                url: `https://tile.openweathermap.org/map/temp_new/{z}/{x}/{y}.png?appid=${OWM_API_KEY}`,
+                legendClass: 'legend-temp',
+                min: '-30°C',
+                max: '45°C'
+            },
+            wind: {
+                url: `https://tile.openweathermap.org/map/wind_new/{z}/{x}/{y}.png?appid=${OWM_API_KEY}`,
+                legendClass: 'legend-wind',
+                min: '0 m/s',
+                max: '60 m/s'
+            },
+            pressure: {
+                url: `https://tile.openweathermap.org/map/pressure_new/{z}/{x}/{y}.png?appid=${OWM_API_KEY}`,
+                legendClass: 'legend-pressure',
+                min: '940 hPa',
+                max: '1070 hPa'
+            },
+            rain: {
+                url: `https://tile.openweathermap.org/map/precipitation_new/{z}/{x}/{y}.png?appid=${OWM_API_KEY}`,
+                legendClass: 'legend-rain',
+                min: '0 mm',
+                max: '14 mm'
+            },
+            clouds: {
+                url: `https://tile.openweathermap.org/map/clouds_new/{z}/{x}/{y}.png?appid=${OWM_API_KEY}`,
+                legendClass: 'legend-wind',
+                min: '0%',
+                max: '100%'
+            }
+        };
+
+        // Create tile layers
+        Object.keys(layerConfig).forEach(key => {
+            weatherLayers[key] = L.tileLayer(layerConfig[key].url, {
+                maxZoom: 19,
+                opacity: 0.6
+            });
+        });
+
+        // Add default layer
+        let currentLayer = 'temp';
+        weatherLayers['temp'].addTo(map);
+
+        // ============================================================
+        //  LAYER SWITCHING
+        // ============================================================
+        function switchLayer(layerName) {
+            // Remove current
+            if (weatherLayers[currentLayer]) {
+                map.removeLayer(weatherLayers[currentLayer]);
+            }
+
+            // Add new
+            weatherLayers[layerName].addTo(map);
+            currentLayer = layerName;
+
+            // Update buttons
+            document.querySelectorAll('.layer-btn').forEach(btn => {
+                btn.classList.toggle('active', btn.dataset.layer === layerName);
+            });
+
+            // Update legend
+            const cfg = layerConfig[layerName];
+            const bar = document.getElementById('legendBar');
+            bar.className = 'legend-gradient ' + cfg.legendClass;
+            document.getElementById('legendMin').textContent = cfg.min;
+            document.getElementById('legendMax').textContent = cfg.max;
+
+            // Toggle wind particles
+            showWindParticles = (layerName === 'wind');
+        }
+
+        // ============================================================
+        //  CLICK ON MAP — Fetch Weather
+        // ============================================================
+        map.on('click', async function (e) {
+            const { lat, lng } = e.latlng;
+            fetchWeather(lat, lng);
+        });
+
+        async function fetchWeather(lat, lon) {
+            const panel = document.getElementById('infoPanel');
+            panel.classList.add('visible');
+
+            try {
+                // Current weather
+                const res = await fetch(
+                    `https://api.openweathermap.org/data/2.5/weather?lat=${lat}&lon=${lon}&units=metric&appid=${OWM_API_KEY}`
+                );
+                
+                if (!res.ok) {
+                    throw new Error(`Weather API error: ${res.status} ${res.statusText}`);
+                }
+                
+                const data = await res.json();
+                
+                if (!data.main || !data.wind) {
+                    throw new Error('Invalid weather data received');
+                }
+
+                document.getElementById('locationName').textContent = data.name || `${lat.toFixed(2)}, ${lon.toFixed(2)}`;
+                document.getElementById('tempValue').textContent = Math.round(data.main.temp);
+                document.getElementById('windValue').textContent = Math.round(data.wind.speed * 3.6); // m/s to km/h
+                document.getElementById('pressureValue').textContent = data.main.pressure;
+                document.getElementById('humidityValue').textContent = data.main.humidity;
+
+                // Wind direction
+                const windDeg = data.wind.deg || 0;
+                document.getElementById('compassArrow').style.transform = `rotate(${windDeg}deg)`;
+                document.getElementById('windDirText').textContent = degToCompass(windDeg) + ` (${windDeg}°)`;
+
+                // Rain forecast
+                const forecastRes = await fetch(
+                    `https://api.openweathermap.org/data/2.5/forecast?lat=${lat}&lon=${lon}&units=metric&cnt=8&appid=${OWM_API_KEY}`
+                );
+                
+                if (!forecastRes.ok) {
+                    throw new Error(`Forecast API error: ${forecastRes.status} ${forecastRes.statusText}`);
+                }
+                
+                const forecastData = await forecastRes.json();
+                
+                if (!forecastData.list) {
+                    throw new Error('Invalid forecast data received');
+                }
+                
+                renderRainForecast(forecastData.list);
+
+            } catch (err) {
+                console.error('Weather fetch error:', err);
+                document.getElementById('locationName').textContent = '❌ Error: ' + err.message;
+                document.getElementById('tempValue').textContent = '—';
+                document.getElementById('windValue').textContent = '—';
+                document.getElementById('pressureValue').textContent = '—';
+                document.getElementById('humidityValue').textContent = '—';
+            }
+        }
+
+        function degToCompass(deg) {
+            const dirs = ['N', 'NNE', 'NE', 'ENE', 'E', 'ESE', 'SE', 'SSE',
+                          'S', 'SSW', 'SW', 'WSW', 'W', 'WNW', 'NW', 'NNW'];
+            return dirs[Math.round(deg / 22.5) % 16];
+        }
+
+        function renderRainForecast(list) {
+            const barsContainer = document.getElementById('rainBars');
+            const hoursContainer = document.getElementById('rainHours');
+            barsContainer.innerHTML = '';
+            hoursContainer.innerHTML = '';
+
+            list.forEach(item => {
+                const rain = (item.rain && item.rain['3h']) ? item.rain['3h'] : 0;
+                const maxRain = 15;
+                const height = Math.max(2, (rain / maxRain) * 50);
+
+                const bar = document.createElement('div');
+                bar.className = 'rain-bar';
+                bar.style.height = height + 'px';
+                bar.title = `${rain.toFixed(1)} mm`;
+                barsContainer.appendChild(bar);
+
+                const hour = document.createElement('span');
+                const time = new Date(item.dt * 1000);
+                hour.textContent = time.getHours() + 'h';
+                hoursContainer.appendChild(hour);
+            });
+        }
+
+        // ============================================================
+        //  SEARCH CITY
+        // ============================================================
+        async function searchCity() {
+            const query = document.getElementById('searchInput').value.trim();
+            if (!query) {
+                alert('Please enter a city name');
+                return;
+            }
+
+            try {
+                const res = await fetch(
+                    `https://api.openweathermap.org/geo/1.0/direct?q=${encodeURIComponent(query)}&limit=1&appid=${OWM_API_KEY}`
+                );
+                
+                if (!res.ok) {
+                    throw new Error(`Geocoding API error: ${res.status} ${res.statusText}`);
+                }
+                
+                const data = await res.json();
+                
+                if (!data || data.length === 0) {
+                    alert('City not found. Please try another name.');
+                    return;
+                }
+                
+                const { lat, lon } = data[0];
+                map.setView([lat, lon], 8);
+                fetchWeather(lat, lon);
+                document.getElementById('searchInput').value = '';
+            } catch (err) {
+                console.error('Geocoding error:', err);
+                alert('Error searching city: ' + err.message);
+            }
+        }
+
+        document.getElementById('searchInput').addEventListener('keydown', e => {
+            if (e.key === 'Enter') searchCity();
+        });
+
+        // ============================================================
+        //  WIND PARTICLE ANIMATION (Canvas)
+        // ============================================================
+        const canvas = document.getElementById('wind-canvas');
+        const ctx = canvas.getContext('2d');
+        let showWindParticles = false;
+
+        function resizeCanvas() {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+        }
+        resizeCanvas();
+        window.addEventListener('resize', resizeCanvas);
+
+        class WindParticle {
+            constructor() { this.reset(); }
+
+            reset() {
+                this.x = Math.random() * canvas.width;
+                this.y = Math.random() * canvas.height;
+                this.age = 0;
+                this.maxAge = 60 + Math.random() * 80;
+
+                // Simulate wind pattern using noise-like function
+                const nx = this.x / canvas.width;
+                const ny = this.y / canvas.height;
+                this.vx = (Math.sin(ny * 8 + Date.now() * 0.0001) * 2 +
+                           Math.cos(nx * 6) * 1.5) * (0.8 + Math.random() * 0.4);
+                this.vy = (Math.cos(nx * 8 + Date.now() * 0.00008) * 1.5 +
+                           Math.sin(ny * 5) * 0.8) * (0.8 + Math.random() * 0.4);
+            }
+
+            update() {
+                this.x += this.vx;
+                this.y += this.vy;
+                this.age++;
+
+                if (this.age > this.maxAge ||
+                    this.x < 0 || this.x > canvas.width ||
+                    this.y < 0 || this.y > canvas.height) {
+                    this.reset();
+                }
+            }
+        }
+
+        const particles = [];
+        for (let i = 0; i < 3000; i++) {
+            particles.push(new WindParticle());
+        }
+
+        function animateWind() {
+            requestAnimationFrame(animateWind);
+
+            if (!showWindParticles) {
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+                return;
+            }
+
+            // Fade trail
+            ctx.fillStyle = 'rgba(10, 14, 23, 0.08)';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            ctx.strokeStyle = 'rgba(56, 189, 248, 0.4)';
+            ctx.lineWidth = 0.8;
+
+            particles.forEach(p => {
+                const prevX = p.x;
+                const prevY = p.y;
+                p.update();
+
+                const alpha = 1 - (p.age / p.maxAge);
+                ctx.globalAlpha = alpha * 0.5;
+                ctx.beginPath();
+                ctx.moveTo(prevX, prevY);
+                ctx.lineTo(p.x, p.y);
+                ctx.stroke();
+            });
+
+            ctx.globalAlpha = 1;
+        }
+
+        animateWind();
+
+        // ============================================================
+        //  CLOCK
+        // ============================================================
+        function updateClock() {
+            const now = new Date();
+            document.getElementById('currentTime').textContent =
+                now.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' }) +
+                ' • ' +
+                now.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
+        }
+        updateClock();
+        setInterval(updateClock, 1000);
+
+        // ============================================================
+        //  HIDE LOADING
+        // ============================================================
+        window.addEventListener('load', () => {
+            setTimeout(() => {
+                document.getElementById('loadingOverlay').classList.add('hidden');
+            }, 1500);
+        });
+
+        // ============================================================
+        //  AUTO-DETECT LOCATION
+        // ============================================================
+        if (navigator.geolocation) {
+            navigator.geolocation.getCurrentPosition(
+                pos => {
+                    const { latitude, longitude } = pos.coords;
+                    map.setView([latitude, longitude], 7);
+                    fetchWeather(latitude, longitude);
+                    console.log('Using device location:', latitude, longitude);
+                },
+                error => {
+                    console.warn('Geolocation error:', error.message);
+                    // Default: India
+                    console.log('Using default location: India');
+                    fetchWeather(20, 78);
+                }
+            );
+        } else {
+            console.warn('Geolocation not available');
+            // Default: India
+            fetchWeather(20, 78);
+        }
+    </script>
+</body>
+</html>

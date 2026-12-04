@@ -1,0 +1,389 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Hindu Panchang Calculator</title>
+
+<!-- Astronomy calculation library -->
+<script src="https://cdn.jsdelivr.net/npm/astronomy-engine@2.1.19/astronomy.browser.min.js"></script>
+
+<style>
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    padding: 25px;
+    font-family: Arial, sans-serif;
+    background: linear-gradient(135deg, #fff3df, #ffe0b2);
+    color: #4a2600;
+}
+
+.container {
+    max-width: 750px;
+    margin: 30px auto;
+    background: white;
+    padding: 30px;
+    border-radius: 18px;
+    box-shadow: 0 5px 25px #0002;
+}
+
+h1 {
+    text-align: center;
+    color: #b45309;
+}
+
+.subtitle {
+    text-align: center;
+    color: #777;
+    margin-bottom: 30px;
+}
+
+.input-group {
+    margin-bottom: 20px;
+}
+
+label {
+    display: block;
+    font-weight: bold;
+    margin-bottom: 8px;
+}
+
+input {
+    width: 100%;
+    padding: 13px;
+    border: 1px solid #ddd;
+    border-radius: 8px;
+    font-size: 16px;
+}
+
+button {
+    width: 100%;
+    padding: 15px;
+    border: none;
+    border-radius: 8px;
+    background: #d97706;
+    color: white;
+    font-size: 17px;
+    font-weight: bold;
+    cursor: pointer;
+}
+
+button:hover {
+    background: #92400e;
+}
+
+.results {
+    display: none;
+    margin-top: 30px;
+}
+
+.result-card {
+    background: #fff7ed;
+    border-left: 5px solid #d97706;
+    border-radius: 8px;
+    padding: 16px;
+    margin-bottom: 12px;
+}
+
+.result-card h3 {
+    margin: 0 0 8px;
+    color: #a34b00;
+    font-size: 14px;
+}
+
+.result-card p {
+    margin: 0;
+    font-size: 19px;
+    font-weight: bold;
+}
+
+.footer {
+    text-align: center;
+    color: #888;
+    font-size: 12px;
+    margin-top: 25px;
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+    <h1>🕉 Hindu Panchang</h1>
+    <p class="subtitle">
+        Calculate Tithi, Nakshatra, Karana, Yoga and Vaar
+    </p>
+
+    <div class="input-group">
+        <label>Select Date and Time</label>
+        <input type="datetime-local" id="dateTime">
+    </div>
+
+    <button onclick="calculatePanchang()">
+        Calculate Panchang
+    </button>
+
+    <div class="results" id="results">
+
+        <div class="result-card">
+            <h3>📅 VAAR (Weekday)</h3>
+            <p id="vaar"></p>
+        </div>
+
+        <div class="result-card">
+            <h3>🌙 TITHI</h3>
+            <p id="tithi"></p>
+        </div>
+
+        <div class="result-card">
+            <h3>⭐ NAKSHATRA</h3>
+            <p id="nakshatra"></p>
+        </div>
+
+        <div class="result-card">
+            <h3>🔱 KARANA</h3>
+            <p id="karana"></p>
+        </div>
+
+        <div class="result-card">
+            <h3>☀ YOGA</h3>
+            <p id="yoga"></p>
+        </div>
+
+    </div>
+
+    <div class="footer">
+        Hindu Panchang Calculator
+    </div>
+
+</div>
+
+<script>
+
+// Names of 27 Nakshatras
+const nakshatras = [
+    "Ashwini", "Bharani", "Krittika",
+    "Rohini", "Mrigashira", "Ardra",
+    "Punarvasu", "Pushya", "Ashlesha",
+    "Magha", "Purva Phalguni", "Uttara Phalguni",
+    "Hasta", "Chitra", "Swati",
+    "Vishakha", "Anuradha", "Jyeshtha",
+    "Mula", "Purva Ashadha", "Uttara Ashadha",
+    "Shravana", "Dhanishta", "Shatabhisha",
+    "Purva Bhadrapada", "Uttara Bhadrapada",
+    "Revati"
+];
+
+// 27 Yogas
+const yogas = [
+    "Vishkumbha", "Priti", "Ayushman",
+    "Saubhagya", "Shobhana", "Atiganda",
+    "Sukarma", "Dhriti", "Shula",
+    "Ganda", "Vriddhi", "Dhruva",
+    "Vyaghata", "Harshana", "Vajra",
+    "Siddhi", "Vyatipata", "Variyana",
+    "Parigha", "Shiva", "Siddha",
+    "Sadhya", "Shubha", "Shukla",
+    "Brahma", "Indra", "Vaidhriti"
+];
+
+const weekdays = [
+    "Sunday", "Monday", "Tuesday",
+    "Wednesday", "Thursday", "Friday", "Saturday"
+];
+
+const tithiNames = [
+    "Pratipada", "Dwitiya", "Tritiya",
+    "Chaturthi", "Panchami", "Shashthi",
+    "Saptami", "Ashtami", "Navami",
+    "Dashami", "Ekadashi", "Dwadashi",
+    "Trayodashi", "Chaturdashi", "Purnima"
+];
+
+const movingKaranas = [
+    "Bava", "Balava", "Kaulava",
+    "Taitila", "Gara", "Vanija", "Vishti"
+];
+
+const fixedKaranas = [
+    "Kimstughna",
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    "Shakuni",
+    "Chatushpada",
+    "Naga"
+];
+
+function normalize(degrees) {
+    return ((degrees % 360) + 360) % 360;
+}
+
+// Approximate Lahiri ayanamsa
+function getAyanamsa(date) {
+    const jd = date.getTime() / 86400000 + 2440587.5;
+    const years = (jd - 2451545.0) / 365.2425;
+
+    return 23.8531 + years * (50.290966 / 3600);
+}
+
+function calculatePanchang() {
+
+    const input = document.getElementById("dateTime").value;
+
+    if (!input) {
+        alert("Please select date and time");
+        return;
+    }
+
+    const date = new Date(input);
+
+    if (isNaN(date.getTime())) {
+        alert("Invalid date and time");
+        return;
+    }
+
+    if (typeof Astronomy === "undefined") {
+        alert("Astronomy library could not load. Check your internet connection.");
+        return;
+    }
+
+    // Tropical geocentric Sun and Moon longitudes
+    const sunPosition = Astronomy.SunPosition(date);
+    const moonPosition = Astronomy.EclipticGeoMoon(date);
+
+    const sunTropical = sunPosition.elon;
+    const moonTropical = moonPosition.lon;
+
+    // Convert to sidereal longitude
+    const ayanamsa = getAyanamsa(date);
+
+    const sun = normalize(sunTropical - ayanamsa);
+    const moon = normalize(moonTropical - ayanamsa);
+
+    // Angular separation between Moon and Sun
+    const elongation = normalize(moon - sun);
+
+    // 1. TITHI
+    const tithiIndex = Math.floor(elongation / 12);
+    const tithiNumber = tithiIndex + 1;
+
+    let tithiName;
+
+    if (tithiNumber === 15) {
+        tithiName = "Purnima";
+    } else if (tithiNumber === 30) {
+        tithiName = "Amavasya";
+    } else {
+        tithiName = tithiNames[(tithiNumber - 1) % 15];
+    }
+
+    const paksha = tithiNumber <= 15
+        ? "Shukla Paksha"
+        : "Krishna Paksha";
+
+    // 2. NAKSHATRA AND PADA
+    const nakshatraSpan = 360 / 27;
+
+    const nakshatraIndex = Math.floor(
+        moon / nakshatraSpan
+    );
+
+    const nakshatraPosition = moon % nakshatraSpan;
+
+    const pada = Math.floor(
+        nakshatraPosition / (nakshatraSpan / 4)
+    ) + 1;
+
+    const nakshatraName = nakshatras[nakshatraIndex];
+
+    // 3. YOGA
+    const yogaPosition = normalize(sun + moon);
+
+    const yogaIndex = Math.floor(
+        yogaPosition / nakshatraSpan
+    );
+
+    const yogaName = yogas[yogaIndex];
+
+    // 4. KARANA
+    const karanaIndex = Math.floor(elongation / 6);
+
+    let karanaName;
+
+    if (karanaIndex === 0) {
+        karanaName = "Kimstughna";
+    } else if (karanaIndex >= 57) {
+        karanaName = fixedKaranas[karanaIndex];
+    } else {
+        karanaName = movingKaranas[
+            (karanaIndex - 1) % 7
+        ];
+    }
+
+    // 5. VAAR
+    const vaar = weekdays[date.getDay()];
+
+    // Display results
+    document.getElementById("vaar").innerText = vaar;
+
+    document.getElementById("tithi").innerText =
+        tithiName + " (" + paksha + ")";
+
+    document.getElementById("nakshatra").innerText =
+        nakshatraName + " - Pada " + pada;
+
+    document.getElementById("karana").innerText =
+        karanaName;
+
+    document.getElementById("yoga").innerText =
+        yogaName;
+
+    document.getElementById("results").style.display = "block";
+}
+
+// Set current local date and time
+window.addEventListener("load", function() {
+    const now = new Date();
+
+    const localDateTime = new Date(
+        now.getTime() - now.getTimezoneOffset() * 60000
+    ).toISOString().slice(0, 16);
+
+    document.getElementById("dateTime").value =
+        localDateTime;
+});
+
+</script>
+
+</body>
+</html>

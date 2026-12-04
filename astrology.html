@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Vedic Astrology Planner — Swiss Ephemeris</title>
+<style>
+:root{--bg:#0f172a;--card:#1e293b;--text:#f8fafc;--muted:#94a3b8;--accent:#6366f1;--border:#334155;--green:#10b981;--red:#f87171}*{box-sizing:border-box}body{font-family:system-ui,-apple-system,"Segoe UI",sans-serif;background:var(--bg);color:var(--text);margin:0;padding:20px;display:flex;justify-content:center}.container{width:100%;max-width:1100px;display:flex;flex-direction:column;gap:22px}.card{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:22px;overflow:auto}h1{font-size:1.5rem;margin:0 0 8px}h2{font-size:1.2rem;margin:0 0 15px;border-bottom:1px solid var(--border);padding-bottom:9px}.muted{color:var(--muted);font-size:.92rem}.input-group{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:14px;margin:16px 0}label{display:block;color:var(--muted);font-size:.88rem;margin-bottom:6px}input,select{width:100%;padding:10px;background:var(--bg);border:1px solid var(--border);border-radius:6px;color:var(--text);font-size:1rem}button{background:var(--accent);color:white;border:0;border-radius:6px;padding:11px 18px;font-weight:600;cursor:pointer}button:disabled{opacity:.5;cursor:wait}table{width:100%;border-collapse:collapse;margin-top:8px;min-width:650px}th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--border);font-size:.9rem}th{color:var(--muted);background:#ffffff08}.status{margin-top:12px;min-height:22px;color:var(--green)}.error{color:var(--red)}.dasha-row{cursor:pointer}.dasha-row:hover td{background:#6366f126}.nested{display:none;background:#0002}.nested td{padding:0 8px 12px}.subtable{min-width:560px}.note{padding:10px 12px;background:#0f172a;border-radius:6px;margin-top:12px;color:var(--muted);font-size:.88rem}a{color:#a5b4fc}
+</style>
+</head>
+<body><main class="container">
+<section class="card"><h1>Vedic Astrology Planner & Ephemeris</h1><p class="muted">Planetary positions use the Swiss Ephemeris WebAssembly library with Lahiri sidereal mode. An internet connection is required to load the library and its ephemeris data.</p>
+<h2>1. Birth details</h2><div class="input-group">
+<div><label for="location">Birth location (label only)</label><input id="location" value="Mumbai, India"></div>
+<div><label for="birth-date">Birth date</label><input id="birth-date" type="date" value="1994-04-28"></div>
+<div><label for="birth-time">Local birth time</label><input id="birth-time" type="time" value="04:20" step="60"></div>
+<div><label for="utc-offset">UTC offset (hours)</label><input id="utc-offset" type="number" value="5.5" step="0.25"></div>
+<div><label for="node-type">Lunar node</label><select id="node-type"><option value="true">True Node (Rahu)</option><option value="mean">Mean Node (Rahu)</option></select></div>
+</div><button id="calculate" disabled>Loading Swiss Ephemeris…</button><div id="status" class="status">Loading calculation engine…</div>
+<div class="note">Enter the UTC offset that applied at the birthplace on the birth date. The location text is for display only; planetary geocentric longitudes do not require latitude/longitude. Ascendant and houses are not calculated in this version.</div></section>
+<section class="card"><h2>2. Planetary degrees & Nakshatras</h2><div class="muted">Sidereal (Nirayana) longitude, Lahiri ayanamsha</div><table id="planets-table"><thead><tr><th>Planet</th><th>Sidereal longitude</th><th>Degree in sign</th><th>Rashi</th><th>Nakshatra</th><th>Vimshottari/Sub-lord</th><th>Motion</th></tr></thead><tbody><tr><td colspan="7">Generate a chart to view positions.</td></tr></tbody></table></section>
+<section class="card"><h2>3. Vimshottari Dasha tree</h2><p class="muted">Tap a Mahadasha row to expand its Antardashas. Dates are calculated using 365.2425 days per year; traditional software may differ slightly due to year-length/date conventions.</p><table id="dasha-table"><thead><tr><th>Lord</th><th>Type</th><th>Start date</th><th>End date (exclusive)</th></tr></thead><tbody><tr><td colspan="4">No data computed yet.</td></tr></tbody></table></section>
+</main>
+<script type="module">
+import SwissEph from 'https://cdn.jsdelivr.net/gh/prolaxu/swisseph-wasm@v0.1.0/src/swisseph.js';
+const RASHIS=['Aries','Taurus','Gemini','Cancer','Leo','Virgo','Libra','Scorpio','Sagittarius','Capricorn','Aquarius','Pisces'];
+const NAKSHATRAS=['Ashwini','Bharani','Krittika','Rohini','Mrigashira','Ardra','Punarvasu','Pushya','Ashlesha','Magha','Purva Phalguni','Uttara Phalguni','Hasta','Chitra','Swati','Vishakha','Anuradha','Jyeshtha','Mula','Purva Ashadha','Uttara Ashadha','Shravana','Dhanishta','Shatabhisha','Purva Bhadrapada','Uttara Bhadrapada','Revati'];
+const LORDS=['Ketu','Venus','Sun','Moon','Mars','Rahu','Jupiter','Saturn','Mercury'];
+const YEARS=[7,20,6,10,7,18,16,19,17];
+const NAK_SPAN=360/27, YEAR_MS=365.2425*86400000;
+let swe;
+const statusEl=document.getElementById('status'), button=document.getElementById('calculate');
+function norm(x){return ((x%360)+360)%360}
+function fmtDate(d){return new Intl.DateTimeFormat('en-GB',{day:'2-digit',month:'short',year:'numeric',timeZone:'UTC'}).format(d)}
+function dms(deg){let total=Math.round(norm(deg)*3600);let d=Math.floor(total/3600),m=Math.floor((total%3600)/60),s=total%60;return `${d}° ${m}' ${s}"`}
+function signDms(longitude){return dms(norm(longitude)%30)}
+function nakInfo(longitude){const l=norm(longitude),idx=Math.min(26,Math.floor(l/NAK_SPAN)),within=l-idx*NAK_SPAN;return {idx,name:NAKSHATRAS[idx],within,lordIndex:idx%9}}
+function subLord(longitude){const ni=nakInfo(longitude);let cursor=0;for(let i=0;i<9;i++){const idx=(ni.lordIndex+i)%9;const span=NAK_SPAN*YEARS[idx]/120;cursor+=span;if(ni.within<cursor+1e-10)return LORDS[idx]}return LORDS[ni.lordIndex]}
+function getPlanet(id,flags){const r=swe.calc_ut(currentJd,id,flags);return {longitude:norm(r[0]),latitude:r[1],speed:r[3]}}
+let currentJd=0;
+function computeDasha(moonLong,birthDate){
+ const ni=nakInfo(moonLong),startLord=ni.lordIndex;
+ const elapsedFraction=ni.within/NAK_SPAN;
+ const balanceYears=YEARS[startLord]*(1-elapsedFraction);
+ let cursor=new Date(birthDate.getTime()+balanceYears*YEAR_MS);
+ // Current Mahadasha started before birth; its start is birth minus elapsed part.
+ const elapsedYears=YEARS[startLord]*elapsedFraction;
+ let mdStart=new Date(birthDate.getTime()-elapsedYears*YEAR_MS);
+ const out=[];
+ for(let i=0;i<9;i++){
+   const lordIndex=(startLord+i)%9, lord=LORDS[lordIndex], duration=YEARS[lordIndex]*YEAR_MS;
+   const start=new Date(mdStart), end=new Date(mdStart.getTime()+duration);
+   const ant=[];let aCursor=new Date(start);
+   // Antardasha order begins with the Mahadasha lord.
+   for(let j=0;j<9;j++){
+     const ai=(lordIndex+j)%9, aduration=(YEARS[lordIndex]*YEARS[ai]/120)*YEAR_MS;
+     const aEnd=new Date(aCursor.getTime()+aduration);
+     ant.push({lord:LORDS[ai],start:new Date(aCursor),end:aEnd});aCursor=aEnd;
+   }
+   out.push({lord,start,end,antardashas:ant});mdStart=end;
+ }
+ return out;
+}
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+async function init(){try{swe=new SwissEph();await swe.initSwissEph();if(typeof swe.set_sid_mode!=='function')throw new Error('This library build does not expose set_sid_mode().');swe.set_sid_mode(swe.SE_SIDM_LAHIRI,0,0);button.disabled=false;button.textContent='Generate Astrology Data';statusEl.textContent='Swiss Ephemeris loaded. Ready.';}catch(e){statusEl.className='status error';statusEl.textContent='Could not load Swiss Ephemeris: '+e.message+' — check internet access and run this file from a local web server.';console.error(e)}}
+button.addEventListener('click',()=>{try{calculateChart()}catch(e){statusEl.className='status error';statusEl.textContent='Calculation failed: '+e.message;console.error(e)}});
+function calculateChart(){
+ const ds=document.getElementById('birth-date').value,ts=document.getElementById('birth-time').value,offset=Number(document.getElementById('utc-offset').value);
+ if(!ds||!ts||!Number.isFinite(offset)||offset < -12||offset>14)throw new Error('Enter a valid birth date, time, and UTC offset.');
+ const [y,mo,d]=ds.split('-').map(Number),[hh,mm]=ts.split(':').map(Number);
+ // Convert local wall time to UTC without relying on the browser's own timezone.
+ const utcMs=Date.UTC(y,mo-1,d,hh,mm)-offset*3600000;const birthDate=new Date(utcMs);
+ const utcHours=birthDate.getUTCHours()+birthDate.getUTCMinutes()/60+birthDate.getUTCSeconds()/3600;
+ currentJd=swe.julday(birthDate.getUTCFullYear(),birthDate.getUTCMonth()+1,birthDate.getUTCDate(),utcHours);
+ const flags=swe.SEFLG_SWIEPH|swe.SEFLG_SIDEREAL|swe.SEFLG_SPEED;
+ const bodyIds=[['Sun',swe.SE_SUN],['Moon',swe.SE_MOON],['Mercury',swe.SE_MERCURY],['Venus',swe.SE_VENUS],['Mars',swe.SE_MARS],['Jupiter',swe.SE_JUPITER],['Saturn',swe.SE_SATURN]];
+ const nodeId=document.getElementById('node-type').value==='true'?(swe.SE_TRUE_NODE??swe.SE_MEAN_NODE):swe.SE_MEAN_NODE;
+ bodyIds.push(['Rahu',nodeId]);
+ const positions=bodyIds.map(([name,id])=>({name,...getPlanet(id,flags)}));
+ const rahu=positions.find(p=>p.name==='Rahu').longitude;positions.push({name:'Ketu',longitude:norm(rahu+180),latitude:0,speed:-positions.find(p=>p.name==='Rahu').speed});
+ const tbody=document.querySelector('#planets-table tbody');tbody.innerHTML='';
+ for(const p of positions){const si=Math.floor(p.longitude/30),ni=nakInfo(p.longitude);const tr=document.createElement('tr');tr.innerHTML=`<td><strong>${esc(p.name)}</strong></td><td>${dms(p.longitude)}</td><td>${signDms(p.longitude)}</td><td>${RASHIS[si]}</td><td>${ni.name}</td><td>${subLord(p.longitude)}</td><td>${p.speed<0?'Retrograde':'Direct'}</td>`;tbody.appendChild(tr)}
+ const moon=positions.find(p=>p.name==='Moon').longitude;const dashas=computeDasha(moon,birthDate);const db=document.querySelector('#dasha-table tbody');db.innerHTML='';
+ dashas.forEach((md,i)=>{const tr=document.createElement('tr');tr.className='dasha-row';tr.innerHTML=`<td>＋ <strong>${md.lord}</strong></td><td>Mahadasha</td><td>${fmtDate(md.start)}</td><td>${fmtDate(md.end)}</td>`;const child=document.createElement('tr');child.className='nested';child.id='dasha-'+i;const rows=md.antardashas.map(a=>`<tr><td>↳ ${a.lord}</td><td>Antardasha</td><td>${fmtDate(a.start)}</td><td>${fmtDate(a.end)}</td></tr>`).join('');child.innerHTML=`<td colspan="4"><table class="subtable"><thead><tr><th>Antardasha lord</th><th>Type</th><th>Start date</th><th>End date</th></tr></thead><tbody>${rows}</tbody></table></td>`;tr.addEventListener('click',()=>{child.style.display=child.style.display==='table-row'?'none':'table-row'});db.append(tr,child)});
+ statusEl.className='status';statusEl.textContent=`Calculated for ${esc(document.getElementById('location').value)}. UTC birth time: ${birthDate.toISOString().replace('T',' ').slice(0,16)}. Node mode: ${document.getElementById('node-type').value==='true'?'True':'Mean'}.`;
+}
+init();
+</script></body></html>

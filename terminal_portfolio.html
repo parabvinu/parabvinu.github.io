@@ -1,0 +1,680 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Alex Rivers // Terminal Portfolio</title>
+    <!-- Tailwind CSS for styling UI wrappers & modals -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        mono: ['JetBrains Mono', 'Fira Code', 'Courier New', 'monospace'],
+                    },
+                }
+            }
+        }
+    </script>
+    <!-- FontAwesome & Google Fonts -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:ital,wght@0,300;0,400;0,600;0,700;1,400&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --term-bg: #0d1117;
+            --term-card: #161b22;
+            --term-text: #c9d1d9;
+            --term-accent: #238636;
+            --term-accent-hover: #2ea043;
+            --term-border: #30363d;
+            --term-glow: rgba(35, 134, 54, 0.4);
+        }
+
+        /* Themes */
+        body.theme-green { --term-accent: #22c55e; --term-glow: rgba(34, 197, 94, 0.4); }
+        body.theme-amber { --term-accent: #f59e0b; --term-glow: rgba(245, 158, 11, 0.4); }
+        body.theme-cyan { --term-accent: #06b6d4; --term-glow: rgba(6, 182, 212, 0.4); }
+        body.theme-matrix { --term-bg: #020802; --term-card: #051505; --term-text: #4ade80; --term-accent: #16a34a; --term-glow: rgba(22, 163, 74, 0.6); }
+        body.theme-dracula { --term-bg: #282a36; --term-card: #383a59; --term-text: #f8f8f2; --term-accent: #bd93f9; --term-glow: rgba(189, 147, 249, 0.4); }
+        body.theme-retro { --term-bg: #1a0f00; --term-card: #2b1a00; --term-text: #ffb000; --term-accent: #ff8c00; --term-glow: rgba(255, 140, 0, 0.5); }
+
+        body {
+            background-color: var(--term-bg);
+            color: var(--term-text);
+            font-family: 'JetBrains Mono', monospace;
+            transition: background-color 0.3s ease, color 0.3s ease;
+        }
+
+        .terminal-container {
+            background-color: var(--term-card);
+            border: 1px solid var(--term-border);
+            box-shadow: 0 0 25px var(--term-glow);
+        }
+
+        .accent-text { color: var(--term-accent); }
+        .accent-bg { background-color: var(--term-accent); }
+        .accent-border { border-color: var(--term-accent); }
+
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: var(--term-bg);
+        }
+        ::-webkit-scrollbar-thumb {
+            background: var(--term-border);
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: var(--term-accent);
+        }
+
+        .blink {
+            animation: blink 1s infinite;
+        }
+        @keyframes blink {
+            0%, 50% { opacity: 1; }
+            51%, 100% { opacity: 0; }
+        }
+
+        .scanlines {
+            background: linear-gradient(
+                rgba(18, 16, 16, 0) 50%, 
+                rgba(0, 0, 0, 0.15) 50%
+            );
+            background-size: 100% 4px;
+        }
+    </style>
+</head>
+<body class="theme-green min-h-screen flex flex-col justify-between p-2 sm:p-6 scanlines selection:bg-green-500 selection:text-black">
+
+    <header class="max-w-5xl w-full mx-auto flex flex-wrap items-center justify-between gap-4 py-3 px-4 border-b border-gray-800 text-xs sm:text-sm">
+        <div class="flex items-center space-x-3">
+            <div class="flex space-x-2">
+                <span class="w-3 h-3 rounded-full bg-red-500 inline-block cursor-pointer hover:opacity-80" title="Close" onclick="showMsg('Cannot close terminal session!')"></span>
+                <span class="w-3 h-3 rounded-full bg-yellow-500 inline-block cursor-pointer hover:opacity-80" title="Minimize" onclick="toggleMinimize()"></span>
+                <span class="w-3 h-3 rounded-full bg-green-500 inline-block cursor-pointer hover:opacity-80" title="Maximize" onclick="toggleMaximize()"></span>
+            </div>
+            <span class="font-bold text-gray-300 ml-2"><i class="fa-solid fa-terminal mr-2 accent-text"></i>alex@portfolio: ~</span>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2 text-xs">
+            <span class="text-gray-500 hidden md:inline">Quick Links:</span>
+            <button onclick="executeCommand('about')" class="px-2.5 py-1 rounded bg-gray-800 hover:bg-gray-700 text-gray-300 transition border border-gray-700"><i class="fa-solid fa-user mr-1"></i> about</button>
+            <button onclick="executeCommand('projects')" class="px-2.5 py-1 rounded bg-gray-800 hover:bg-gray-700 text-gray-300 transition border border-gray-700"><i class="fa-solid fa-code mr-1"></i> projects</button>
+            <button onclick="executeCommand('skills')" class="px-2.5 py-1 rounded bg-gray-800 hover:bg-gray-700 text-gray-300 transition border border-gray-700"><i class="fa-solid fa-brain mr-1"></i> skills</button>
+            <button onclick="executeCommand('contact')" class="px-2.5 py-1 rounded bg-gray-800 hover:bg-gray-700 text-gray-300 transition border border-gray-700"><i class="fa-solid fa-envelope mr-1"></i> contact</button>
+            <button onclick="toggleSound()" id="sound-btn" class="px-2 py-1 rounded bg-gray-800 hover:bg-gray-700 text-gray-400 transition border border-gray-700" title="Toggle Keystroke Sound"><i class="fa-solid fa-volume-xmark"></i></button>
+        </div>
+    </header>
+
+    <main class="max-w-5xl w-full mx-auto flex-1 flex flex-col my-4 terminal-container rounded-lg overflow-hidden relative shadow-2xl">
+        
+        <!-- Terminal Top Bar inside window -->
+        <div class="bg-black bg-opacity-40 px-4 py-2 flex items-center justify-between border-b border-gray-800 text-xs text-gray-400">
+            <div class="flex items-center space-x-2">
+                <i class="fa-solid fa-shield-halved text-green-400"></i>
+                <span>bash - 80x24</span>
+            </div>
+            <div class="flex items-center space-x-4">
+                <span id="clock" class="text-gray-400">00:00:00</span>
+                <span class="hidden sm:inline text-green-400"><i class="fa-solid fa-circle text-[8px] animate-pulse mr-1"></i> ONLINE</span>
+            </div>
+        </div>
+
+        <!-- Scrollable Output & History Area -->
+        <div id="terminal-output" class="flex-1 p-4 sm:p-6 overflow-y-auto space-y-4 text-xs sm:text-sm max-h-[65vh] min-h-[50vh]">
+            <!-- Welcome Banner will be inserted here by JS -->
+        </div>
+
+        <!-- Input Form Prompt Line -->
+        <div class="p-4 bg-black bg-opacity-60 border-t border-gray-800 flex items-center gap-2">
+            <span class="accent-text font-bold whitespace-nowrap text-xs sm:text-sm" id="prompt-label">visitor@portfolio:~$</span>
+            <div class="relative flex-1 flex items-center">
+                <input type="text" id="command-input" autofocus autocomplete="off" spellcheck="false" 
+                    class="w-full bg-transparent border-none outline-none text-gray-100 font-mono text-xs sm:text-sm caret-transparent">
+                <span id="cursor" class="absolute left-0 accent-bg w-2.5 h-4 inline-block blink pointer-events-none"></span>
+            </div>
+            <button onclick="submitCommand()" class="px-3 py-1 bg-gray-800 hover:bg-gray-700 text-xs text-gray-300 rounded border border-gray-700 transition sm:hidden">Run</button>
+        </div>
+    </main>
+
+    <footer class="max-w-5xl w-full mx-auto flex flex-wrap items-center justify-between text-xs text-gray-500 py-2 px-4 gap-2 border-t border-gray-800">
+        <div>
+            <span>Type <code class="text-green-400 bg-gray-900 px-1 py-0.5 rounded">help</code> for list of commands. Press <code class="text-green-400 bg-gray-900 px-1 py-0.5 rounded">Tab</code> for auto-complete.</span>
+        </div>
+        <div class="flex items-center space-x-2">
+            <span>Theme:</span>
+            <button onclick="setTheme('green')" class="w-3 h-3 rounded-full bg-green-500 hover:scale-125 transition" title="Green"></button>
+            <button onclick="setTheme('amber')" class="w-3 h-3 rounded-full bg-amber-500 hover:scale-125 transition" title="Amber"></button>
+            <button onclick="setTheme('cyan')" class="w-3 h-3 rounded-full bg-cyan-500 hover:scale-125 transition" title="Cyan"></button>
+            <button onclick="setTheme('matrix')" class="w-3 h-3 rounded-full bg-emerald-700 hover:scale-125 transition" title="Matrix"></button>
+            <button onclick="setTheme('dracula')" class="w-3 h-3 rounded-full bg-purple-400 hover:scale-125 transition" title="Dracula"></button>
+            <button onclick="setTheme('retro')" class="w-3 h-3 rounded-full bg-orange-500 hover:scale-125 transition" title="Retro"></button>
+        </div>
+    </footer>
+
+    <!-- Modal Notification Box (replacing alert) -->
+    <div id="modal" class="fixed inset-0 bg-black bg-opacity-70 backdrop-blur-sm hidden items-center justify-center z-50 p-4">
+        <div class="terminal-container p-6 rounded-lg max-w-md w-full shadow-2xl border border-gray-700">
+            <div class="flex items-center justify-between mb-4 pb-2 border-b border-gray-800">
+                <h3 class="font-bold text-sm accent-text"><i class="fa-solid fa-triangle-exclamation mr-2"></i> SYSTEM MESSAGE</h3>
+                <button onclick="closeModal()" class="text-gray-400 hover:text-white"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <p id="modal-message" class="text-xs sm:text-sm text-gray-300 mb-6 leading-relaxed">Notification content goes here.</p>
+            <div class="flex justify-end">
+                <button onclick="closeModal()" class="px-4 py-1.5 bg-gray-800 hover:bg-gray-700 border border-gray-600 rounded text-xs text-white transition">Acknowledge</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const terminalOutput = document.getElementById('terminal-output');
+        const commandInput = document.getElementById('command-input');
+        const cursor = document.getElementById('cursor');
+        const clockEl = document.getElementById('clock');
+
+        let commandHistory = [];
+        let historyIndex = -1;
+        let soundEnabled = false;
+        let audioCtx = null;
+
+        const commandsList = [
+            'help', 'about', 'projects', 'skills', 'experience', 'education', 
+            'contact', 'whoami', 'neofetch', 'matrix', 'resume', 'theme', 'sudo', 'clear'
+        ];
+
+        // ASCII Art Header
+        const asciiArt = `
+ █████╗ ██╗     ███████╗    ██████╗ ██╗██████╗ ██╗   ██╗███████╗███████╗
+██╔══██╗██║     ██╔════╝    ██╔══██╗██║██╔══██╗██║   ██║██╔════╝██╔════╝
+███████║██║     █████╗      ██████╔╝██║██████╔╝██║   ██║█████╗  ███████╗
+██╔══██║██║     ██╔══╝      ██╔══██╗██║██╔═══╝ ██║   ██║██╔══╝  ╚════██║
+██║  ██║███████╗███████╗    ██║  ██║██║██║     ╚██████╔╝███████╗███████║
+╚═╝  ╚═╝╚══════╝╚══════╝    ╚═╝  ╚═╝╚═╝╚═╝      ╚═════╝ ╚══════╝╚══════╝
+        `;
+
+        // Clock Update
+        setInterval(() => {
+            const now = new Date();
+            clockEl.textContent = now.toTimeString().split(' ')[0];
+        }, 1000);
+
+        // Sound generator using Web Audio API
+        function playKeystrokeSound() {
+            if (!soundEnabled) return;
+            try {
+                if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(400 + Math.random() * 200, audioCtx.currentTime);
+                gain.gain.setValueAtTime(0.05, audioCtx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + 0.05);
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                osc.start();
+                osc.stop(audioCtx.currentTime + 0.05);
+            } catch (e) {
+                // Audio context policy ignored if not interacted
+            }
+        }
+
+        function toggleSound() {
+            soundEnabled = !soundEnabled;
+            const btn = document.getElementById('sound-btn');
+            if (soundEnabled) {
+                btn.innerHTML = '<i class="fa-solid fa-volume-high text-green-400"></i>';
+                playKeystrokeSound();
+                showMsg('Keystroke sound effects enabled.');
+            } else {
+                btn.innerHTML = '<i class="fa-solid fa-volume-xmark"></i>';
+                showMsg('Keystroke sound effects disabled.');
+            }
+        }
+
+        function showMsg(text) {
+            document.getElementById('modal-message').textContent = text;
+            document.getElementById('modal').classList.remove('hidden');
+            document.getElementById('modal').classList.add('flex');
+        }
+
+        function closeModal() {
+            document.getElementById('modal').classList.remove('flex');
+            document.getElementById('modal').classList.add('hidden');
+            commandInput.focus();
+        }
+
+        // Initialize Terminal Banner
+        function initTerminal() {
+            const welcomeDiv = document.createElement('div');
+            welcomeDiv.innerHTML = `
+                <pre class="accent-text font-bold text-[10px] sm:text-xs overflow-x-auto leading-tight">${asciiArt}</pre>
+                <p class="text-gray-300 mt-2">Welcome to <strong class="text-white">Alex Rivers' Portfolio Shell</strong> v2.4.1</p>
+                <p class="text-gray-400">Type <span class="text-yellow-400 font-bold">help</span> to view available interactive commands or click quick links above.</p>
+                <div class="my-3 border-t border-gray-800"></div>
+            `;
+            terminalOutput.appendChild(welcomeDiv);
+            scrollToBottom();
+        }
+
+        // Cursor position updater & input listener
+        commandInput.addEventListener('input', (e) => {
+            playKeystrokeSound();
+            updateCursorPosition();
+        });
+
+        function updateCursorPosition() {
+            const text = commandInput.value;
+            // Create a temporary span to measure text width
+            const span = document.createElement('span');
+            span.style.font = window.getComputedStyle(commandInput).font;
+            span.style.visibility = 'hidden';
+            span.style.position = 'absolute';
+            span.textContent = text;
+            document.body.appendChild(span);
+            const width = span.getBoundingClientRect().width;
+            document.body.removeChild(span);
+
+            cursor.style.transform = `translateX(${width}px)`;
+        }
+
+        // Keyboard navigation (History & Tab completion)
+        commandInput.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') {
+                submitCommand();
+            } else if (e.key === 'ArrowUp') {
+                e.preventDefault();
+                if (commandHistory.length > 0 && historyIndex < commandHistory.length - 1) {
+                    historyIndex++;
+                    commandInput.value = commandHistory[commandHistory.length - 1 - historyIndex];
+                    updateCursorPosition();
+                }
+            } else if (e.key === 'ArrowDown') {
+                e.preventDefault();
+                if (historyIndex > 0) {
+                    historyIndex--;
+                    commandInput.value = commandHistory[commandHistory.length - 1 - historyIndex];
+                    updateCursorPosition();
+                } else if (historyIndex === 0) {
+                    historyIndex = -1;
+                    commandInput.value = '';
+                    updateCursorPosition();
+                }
+            } else if (e.key === 'Tab') {
+                e.preventDefault();
+                const val = commandInput.value.trim().toLowerCase();
+                if (!val) return;
+                const match = commandsList.find(c => c.startsWith(val));
+                if (match) {
+                    commandInput.value = match;
+                    updateCursorPosition();
+                }
+            }
+        });
+
+        function submitCommand() {
+            const cmd = commandInput.value.trim();
+            if (!cmd && cmd !== '') return;
+
+            // Echo user command
+            const echoDiv = document.createElement('div');
+            echoDiv.className = 'flex items-center space-x-2 text-gray-300 my-1';
+            echoDiv.innerHTML = `<span class="text-green-500">visitor@portfolio:~$</span> <span class="font-semibold text-white">${escapeHtml(cmd)}</span>`;
+            terminalOutput.appendChild(echoDiv);
+
+            if (cmd !== '') {
+                commandHistory.push(cmd);
+                historyIndex = -1;
+            }
+
+            commandInput.value = '';
+            updateCursorPosition();
+
+            // Process command
+            processCommand(cmd.toLowerCase());
+        }
+
+        function executeCommand(cmdStr) {
+            commandInput.value = cmdStr;
+            updateCursorPosition();
+            submitCommand();
+        }
+
+        function processCommand(cmd) {
+            const parts = cmd.split(' ');
+            const mainCmd = parts[0];
+            const arg = parts[1];
+
+            const responseDiv = document.createElement('div');
+            responseDiv.className = 'my-2 text-gray-300 leading-relaxed';
+
+            switch (mainCmd) {
+                case 'help':
+                    responseDiv.innerHTML = `
+                        <p class="text-white font-semibold mb-2">Available System Commands:</p>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-1 text-xs">
+                            <div><span class="accent-text font-bold w-24 inline-block">about</span> - Summary of background & bio</div>
+                            <div><span class="accent-text font-bold w-24 inline-block">projects</span> - Showcase of featured apps & tools</div>
+                            <div><span class="accent-text font-bold w-24 inline-block">skills</span> - Technical stack & proficiencies</div>
+                            <div><span class="accent-text font-bold w-24 inline-block">experience</span> - Professional work timeline</div>
+                            <div><span class="accent-text font-bold w-24 inline-block">education</span> - Academic credentials</div>
+                            <div><span class="accent-text font-bold w-24 inline-block">contact</span> - Get in touch & socials</div>
+                            <div><span class="accent-text font-bold w-24 inline-block">neofetch</span> - System & hardware info card</div>
+                            <div><span class="accent-text font-bold w-24 inline-block">whoami</span> - Identify current active session</div>
+                            <div><span class="accent-text font-bold w-24 inline-block">matrix</span> - Launch terminal matrix rain</div>
+                            <div><span class="accent-text font-bold w-24 inline-block">resume</span> - View or download CV document</div>
+                            <div><span class="accent-text font-bold w-24 inline-block">theme [name]</span> - Change color theme</div>
+                            <div><span class="accent-text font-bold w-24 inline-block">sudo</span> - Run command with root privileges</div>
+                            <div><span class="accent-text font-bold w-24 inline-block">clear</span> - Clear terminal screen buffer</div>
+                        </div>
+                    `;
+                    break;
+
+                case 'about':
+                    responseDiv.innerHTML = `
+                        <div class="p-4 rounded bg-black bg-opacity-30 border border-gray-800">
+                            <h3 class="text-white font-bold text-sm mb-2"><i class="fa-solid fa-user-astronaut mr-2 accent-text"></i>Alex Rivers // Senior Full-Stack & Systems Engineer</h3>
+                            <p class="text-gray-300 mb-2">I build high-performance web applications, distributed systems, and immersive CLI tools. Passionate about clean code, low-level optimizations, and modern web architecture.</p>
+                            <p class="text-gray-400 text-xs">📍 Based in San Francisco, CA | ☕ Fueled by espresso and open source</p>
+                        </div>
+                    `;
+                    break;
+
+                case 'projects':
+                    responseDiv.innerHTML = `
+                        <p class="text-white font-bold mb-3"><i class="fa-solid fa-folder-open mr-2 accent-text"></i>Featured Projects:</p>
+                        <div class="space-y-3">
+                            <div class="p-3 bg-black bg-opacity-30 rounded border border-gray-800 hover:border-green-500 transition">
+                                <div class="flex items-center justify-between mb-1">
+                                    <span class="text-white font-bold"><i class="fa-solid fa-terminal mr-1 accent-text"></i> WebShellX (CLI OS Simulator)</span>
+                                    <span class="text-[10px] bg-gray-800 px-2 py-0.5 rounded text-green-400">React / Tailwind / WebSockets</span>
+                                </div>
+                                <p class="text-gray-400 text-xs mb-2">In-browser Unix-like terminal environment supporting virtual file systems, command pipes, and custom scripting.</p>
+                                <a href="https://github.com" target="_blank" class="accent-text hover:underline text-xs"><i class="fa-solid fa-arrow-up-right-from-square mr-1"></i> View Repository</a>
+                            </div>
+
+                            <div class="p-3 bg-black bg-opacity-30 rounded border border-gray-800 hover:border-green-500 transition">
+                                <div class="flex items-center justify-between mb-1">
+                                    <span class="text-white font-bold"><i class="fa-solid fa-bolt mr-1 accent-text"></i> NexusDB (Distributed KV Store)</span>
+                                    <span class="text-[10px] bg-gray-800 px-2 py-0.5 rounded text-green-400">Go / Raft Consensus</span>
+                                </div>
+                                <p class="text-gray-400 text-xs mb-2">Fault-tolerant distributed key-value database built from scratch implementing Raft consensus algorithm.</p>
+                                <a href="https://github.com" target="_blank" class="accent-text hover:underline text-xs"><i class="fa-solid fa-arrow-up-right-from-square mr-1"></i> View Repository</a>
+                            </div>
+
+                            <div class="p-3 bg-black bg-opacity-30 rounded border border-gray-800 hover:border-green-500 transition">
+                                <div class="flex items-center justify-between mb-1">
+                                    <span class="text-white font-bold"><i class="fa-solid fa-chart-line mr-1 accent-text"></i> PulseMetrics (Real-time APM)</span>
+                                    <span class="text-[10px] bg-gray-800 px-2 py-0.5 rounded text-green-400">TypeScript / Node / Redis</span>
+                                </div>
+                                <p class="text-gray-400 text-xs mb-2">High-throughput application performance monitoring tool tracking container telemetry and trace logs.</p>
+                                <a href="https://github.com" target="_blank" class="accent-text hover:underline text-xs"><i class="fa-solid fa-arrow-up-right-from-square mr-1"></i> View Repository</a>
+                            </div>
+                        </div>
+                    `;
+                    break;
+
+                case 'skills':
+                    responseDiv.innerHTML = `
+                        <p class="text-white font-bold mb-3"><i class="fa-solid fa-microchip mr-2 accent-text"></i>Technical Proficiency:</p>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+                            <div class="p-3 bg-black bg-opacity-30 rounded border border-gray-800">
+                                <span class="text-white font-bold block mb-1"><i class="fa-solid fa-code mr-1 accent-text"></i> Languages</span>
+                                <p class="text-gray-400">TypeScript, JavaScript, Go, Python, Rust, SQL, HTML5/CSS3</p>
+                            </div>
+                            <div class="p-3 bg-black bg-opacity-30 rounded border border-gray-800">
+                                <span class="text-white font-bold block mb-1"><i class="fa-solid fa-layer-group mr-1 accent-text"></i> Frameworks & Libs</span>
+                                <p class="text-gray-400">React, Next.js, Node.js, Express, Tailwind CSS, FastAPI, GraphQL</p>
+                            </div>
+                            <div class="p-3 bg-black bg-opacity-30 rounded border border-gray-800">
+                                <span class="text-white font-bold block mb-1"><i class="fa-solid fa-server mr-1 accent-text"></i> Backend & DB</span>
+                                <p class="text-gray-400">PostgreSQL, Redis, MongoDB, Docker, Kubernetes, Nginx, AWS</p>
+                            </div>
+                            <div class="p-3 bg-black bg-opacity-30 rounded border border-gray-800">
+                                <span class="text-white font-bold block mb-1"><i class="fa-solid fa-toolbox mr-1 accent-text"></i> Tools & Workflow</span>
+                                <p class="text-gray-400">Git, Linux/Unix, CI/CD GitHub Actions, Webpack, Vite, Jest</p>
+                            </div>
+                        </div>
+                    `;
+                    break;
+
+                case 'experience':
+                    responseDiv.innerHTML = `
+                        <p class="text-white font-bold mb-3"><i class="fa-solid fa-briefcase mr-2 accent-text"></i>Professional Experience:</p>
+                        <div class="space-y-4 border-l-2 border-gray-800 pl-4 ml-2">
+                            <div>
+                                <div class="flex items-center justify-between">
+                                    <span class="text-white font-bold">Senior Systems Engineer // VeloCloud Tech</span>
+                                    <span class="text-xs text-gray-500">2023 - Present</span>
+                                </div>
+                                <p class="text-gray-400 text-xs mt-1">Leading backend architecture for distributed edge services, reducing latency by 34% and scaling WebSockets to 500k concurrent connections.</p>
+                            </div>
+                            <div>
+                                <div class="flex items-center justify-between">
+                                    <span class="text-white font-bold">Full-Stack Developer // Cyberdyne Systems</span>
+                                    <span class="text-xs text-gray-500">2021 - 2023</span>
+                                </div>
+                                <p class="text-gray-400 text-xs mt-1">Engineered real-time telemetry analytics dashboards using React, TypeScript, and Redis pub/sub streams. Mentored junior engineers.</p>
+                            </div>
+                            <div>
+                                <div class="flex items-center justify-between">
+                                    <span class="text-white font-bold">Software Engineer Intern // Apex Digital</span>
+                                    <span class="text-xs text-gray-500">2020 - 2021</span>
+                                </div>
+                                <p class="text-gray-400 text-xs mt-1">Developed internal CLI developer tooling and automated CI/CD pipeline deployments using Docker and GitHub Actions.</p>
+                            </div>
+                        </div>
+                    `;
+                    break;
+
+                case 'education':
+                    responseDiv.innerHTML = `
+                        <p class="text-white font-bold mb-3"><i class="fa-solid fa-graduation-cap mr-2 accent-text"></i>Education & Credentials:</p>
+                        <div class="space-y-3">
+                            <div class="p-3 bg-black bg-opacity-30 rounded border border-gray-800">
+                                <div class="flex items-center justify-between">
+                                    <span class="text-white font-bold">B.S. in Computer Science // University of California, Berkeley</span>
+                                    <span class="text-xs text-gray-500">2016 - 2020</span>
+                                </div>
+                                <p class="text-gray-400 text-xs mt-1">Focus on Distributed Systems, Operating Systems, and Cryptography. Dean's Honors List.</p>
+                            </div>
+                        </div>
+                    `;
+                    break;
+
+                case 'contact':
+                    responseDiv.innerHTML = `
+                        <p class="text-white font-bold mb-2"><i class="fa-solid fa-address-book mr-2 accent-text"></i>Get in Touch:</p>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
+                            <div class="p-2.5 bg-black bg-opacity-30 rounded border border-gray-800 flex items-center space-x-3">
+                                <i class="fa-solid fa-envelope accent-text text-sm w-5"></i>
+                                <div>
+                                    <span class="text-gray-400 block text-[10px]">Email</span>
+                                    <a href="mailto:alex.rivers.dev@gmail.com" class="text-white hover:underline">alex.rivers.dev@gmail.com</a>
+                                </div>
+                            </div>
+                            <div class="p-2.5 bg-black bg-opacity-30 rounded border border-gray-800 flex items-center space-x-3">
+                                <i class="fa-brands fa-github accent-text text-sm w-5"></i>
+                                <div>
+                                    <span class="text-gray-400 block text-[10px]">GitHub</span>
+                                    <a href="https://github.com" target="_blank" class="text-white hover:underline">github.com/alexrivers</a>
+                                </div>
+                            </div>
+                            <div class="p-2.5 bg-black bg-opacity-30 rounded border border-gray-800 flex items-center space-x-3">
+                                <i class="fa-brands fa-linkedin accent-text text-sm w-5"></i>
+                                <div>
+                                    <span class="text-gray-400 block text-[10px]">LinkedIn</span>
+                                    <a href="https://linkedin.com" target="_blank" class="text-white hover:underline">linkedin.com/in/alexrivers</a>
+                                </div>
+                            </div>
+                            <div class="p-2.5 bg-black bg-opacity-30 rounded border border-gray-800 flex items-center space-x-3">
+                                <i class="fa-brands fa-x-twitter accent-text text-sm w-5"></i>
+                                <div>
+                                    <span class="text-gray-400 block text-[10px]">Twitter / X</span>
+                                    <a href="https://twitter.com" target="_blank" class="text-white hover:underline">twitter.com/alexrivers_dev</a>
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                    break;
+
+                case 'whoami':
+                    responseDiv.innerHTML = `<p class="text-white"><span class="accent-text font-bold">visitor</span>@alex-portfolio-v2.4 [Access Level: Guest]</p>`;
+                    break;
+
+                case 'neofetch':
+                    responseDiv.innerHTML = `
+                        <div class="flex flex-col sm:flex-row gap-4 p-4 bg-black bg-opacity-40 rounded border border-gray-800">
+                            <pre class="accent-text font-bold text-xs leading-none select-none">
+    /\\     
+   /  \\    
+  /\\   \\   
+ /      \\  
+/________\\ 
+                            </pre>
+                            <div class="text-xs space-y-1">
+                                <p class="text-white font-bold">visitor@portfolio-os</p>
+                                <p class="text-gray-600">--------------------------</p>
+                                <p><strong class="accent-text">OS:</strong> Portfolio UNIX 64-bit</p>
+                                <p><strong class="accent-text">Host:</strong> Vercel Edge Server</p>
+                                <p><strong class="accent-text">Uptime:</strong> 42 days, 13 hours</p>
+                                <p><strong class="accent-text">Shell:</strong> bash 5.2.15</p>
+                                <p><strong class="accent-text">Theme:</strong> Custom Terminal UI</p>
+                                <p><strong class="accent-text">CPU:</strong> Apple M3 Max (16) @ 4.05GHz</p>
+                                <p><strong class="accent-text">Memory:</strong> 32768MB / 65536MB</p>
+                            </div>
+                        </div>
+                    `;
+                    break;
+
+                case 'matrix':
+                    responseDiv.innerHTML = `<p class="text-green-400 animate-pulse">Initializing Matrix Rain stream... (Type <code class="text-white bg-gray-800 px-1 rounded">clear</code> to stop/reset)</p>`;
+                    // Trigger matrix effect simulation
+                    for (let i = 0; i < 5; i++) {
+                        setTimeout(() => {
+                            const rainLine = document.createElement('div');
+                            rainLine.className = 'text-green-500 font-mono text-xs opacity-80';
+                            rainLine.textContent = generateMatrixString();
+                            terminalOutput.appendChild(rainLine);
+                            scrollToBottom();
+                        }, i * 200);
+                    }
+                    break;
+
+                case 'resume':
+                    responseDiv.innerHTML = `
+                        <p class="text-white mb-2"><i class="fa-solid fa-file-pdf mr-2 accent-text"></i>Resume / CV Document available:</p>
+                        <div class="flex items-center gap-3">
+                            <button onclick="showMsg('Downloading Alex_Rivers_Resume.pdf...')" class="px-3 py-1.5 bg-gray-800 hover:bg-gray-700 border border-gray-600 rounded text-xs text-white transition"><i class="fa-solid fa-download mr-1"></i> Download PDF</button>
+                            <button onclick="showMsg('Opening Resume in viewer modal...')" class="px-3 py-1.5 bg-gray-800 hover:bg-gray-700 border border-gray-600 rounded text-xs text-white transition"><i class="fa-solid fa-eye mr-1"></i> Quick Preview</button>
+                        </div>
+                    `;
+                    break;
+
+                case 'theme':
+                    if (arg && ['green', 'amber', 'cyan', 'matrix', 'dracula', 'retro'].includes(arg)) {
+                        setTheme(arg);
+                        responseDiv.innerHTML = `<p class="text-green-400">Theme successfully updated to <strong class="text-white">${arg}</strong>.</p>`;
+                    } else {
+                        responseDiv.innerHTML = `
+                            <p class="text-yellow-400">Usage: <code class="text-white">theme [name]</code></p>
+                            <p class="text-gray-400 text-xs mt-1">Available themes: green, amber, cyan, matrix, dracula, retro</p>
+                        `;
+                    }
+                    break;
+
+                case 'sudo':
+                    responseDiv.innerHTML = `<p class="text-red-400 font-semibold"><i class="fa-solid fa-circle-exclamation mr-1"></i> visitor is not in the sudoers file. This incident will be reported to Alex.</p>`;
+                    break;
+
+                case 'clear':
+                    terminalOutput.innerHTML = '';
+                    return;
+
+                case '':
+                    break;
+
+                default:
+                    responseDiv.innerHTML = `<p class="text-red-400">Command not recognized: <strong class="text-white">${escapeHtml(mainCmd)}</strong>. Type <code class="text-yellow-400">help</code> for available commands.</p>`;
+                    break;
+            }
+
+            if (cmd !== '') {
+                terminalOutput.appendChild(responseDiv);
+            }
+            scrollToBottom();
+        }
+
+        function setTheme(themeName) {
+            document.body.className = `theme-${themeName} min-h-screen flex flex-col justify-between p-2 sm:p-6 scanlines selection:bg-green-500 selection:text-black`;
+            const promptLabels = document.querySelectorAll('#prompt-label');
+            promptLabels.forEach(el => {
+                el.textContent = `visitor@portfolio:~$`;
+            });
+        }
+
+        function generateMatrixString() {
+            const chars = '01ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz@#$%&*+-<>~';
+            let str = '';
+            for (let i = 0; i < 60; i++) {
+                str += chars.charAt(Math.floor(Math.random() * chars.length));
+            }
+            return str;
+        }
+
+        function scrollToBottom() {
+            terminalOutput.scrollTop = terminalOutput.scrollHeight;
+        }
+
+        function escapeHtml(text) {
+            const map = {
+                '&': '&amp;',
+                '<': '&lt;',
+                '>': '&gt;',
+                '"': '&quot;',
+                "'": '&#039;'
+            };
+            return text.replace(/[&<>"']/g, function(m) { return map[m]; });
+        }
+
+        let isMinimized = false;
+        function toggleMinimize() {
+            const out = terminalOutput;
+            isMinimized = !isMinimized;
+            out.style.display = isMinimized ? 'none' : 'block';
+        }
+
+        let isMaximized = false;
+        function toggleMaximize() {
+            isMaximized = !isMaximized;
+            const container = document.querySelector('main');
+            if (isMaximized) {
+                container.style.position = 'fixed';
+                container.style.inset = '10px';
+                container.style.zIndex = '40';
+                container.style.maxHeight = 'none';
+            } else {
+                container.style.position = 'static';
+                container.style.inset = 'auto';
+                container.style.zIndex = 'auto';
+                container.style.maxHeight = 'none';
+            }
+        }
+
+        // Run on load
+        window.onload = function() {
+            initTerminal();
+            commandInput.focus();
+        };
+
+        // Focus input on any click in terminal window
+        document.querySelector('main').addEventListener('click', () => {
+            commandInput.focus();
+        });
+    </script>
+</body>
+</html>

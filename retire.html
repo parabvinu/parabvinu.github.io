@@ -1,0 +1,918 @@
+```html
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Employee Retirement Dashboard</title>
+
+    <!-- jQuery -->
+    <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+
+    <!-- DataTables -->
+    <link rel="stylesheet"
+          href="https://cdn.datatables.net/2.3.2/css/dataTables.dataTables.min.css">
+    <script src="https://cdn.datatables.net/2.3.2/js/dataTables.min.js"></script>
+
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            padding: 24px;
+            font-family: Arial, sans-serif;
+            background: #f5f7fb;
+            color: #263238;
+        }
+
+        .container {
+            max-width: 1700px;
+            margin: auto;
+        }
+
+        h1, h2, h3 {
+            color: #243b53;
+        }
+
+        .panel {
+            background: #fff;
+            padding: 20px;
+            border-radius: 10px;
+            margin-bottom: 22px;
+            box-shadow: 0 2px 8px rgba(0,0,0,.06);
+        }
+
+        .api-controls {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        .api-controls input {
+            flex: 1;
+            min-width: 250px;
+            padding: 12px;
+            border: 1px solid #ccd5df;
+            border-radius: 6px;
+        }
+
+        button {
+            padding: 11px 18px;
+            background: #1769aa;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+        }
+
+        button:hover {
+            background: #0e4f85;
+        }
+
+        button:disabled {
+            opacity: .6;
+            cursor: wait;
+        }
+
+        #message {
+            margin-top: 12px;
+            white-space: pre-wrap;
+        }
+
+        .error {
+            color: #c62828;
+        }
+
+        .success {
+            color: #237a3b;
+        }
+
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+            gap: 15px;
+            margin-bottom: 22px;
+        }
+
+        .stat-card {
+            padding: 18px;
+            background: #fff;
+            border-radius: 9px;
+            box-shadow: 0 2px 8px rgba(0,0,0,.05);
+            border-left: 5px solid #1769aa;
+        }
+
+        .stat-label {
+            color: #607080;
+            font-size: 13px;
+        }
+
+        .number {
+            font-size: 27px;
+            font-weight: bold;
+            margin-top: 8px;
+        }
+
+        .filters {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 15px;
+            align-items: center;
+            margin: 18px 0;
+        }
+
+        .filters select {
+            padding: 9px;
+            border: 1px solid #ccd5df;
+            border-radius: 5px;
+        }
+
+        .table-wrapper {
+            width: 100%;
+            min-width: 0;
+        }
+
+        /* Top horizontal scrollbar */
+        .top-scrollbar {
+            width: 100%;
+            height: 18px;
+            overflow-x: auto;
+            overflow-y: hidden;
+            margin: 8px 0;
+        }
+
+        .top-scrollbar-inner {
+            height: 1px;
+        }
+
+        /* Retirement colors */
+        #employeeTable tbody tr.retired-row > td {
+            background: #fde8e8 !important;
+            color: #922b21 !important;
+        }
+
+        #employeeTable tbody tr.overdue-row > td {
+            background: #ffe0dc !important;
+            color: #a12619 !important;
+        }
+
+        #employeeTable tbody tr.range-0-100 > td {
+            background: #fff0df !important;
+            color: #914600 !important;
+        }
+
+        #employeeTable tbody tr.range-101-1000 > td {
+            background: #fff9c4 !important;
+            color: #665500 !important;
+        }
+
+        #employeeTable tbody tr.range-1001-5000 > td {
+            background: #e3f2fd !important;
+            color: #124b80 !important;
+        }
+
+        #employeeTable tbody tr.range-5001-10000 > td {
+            background: #f8e1f7 !important;
+            color: #7b1b72 !important;
+        }
+
+        #employeeTable tbody tr.range-over-10000 > td {
+            background: #e8f5e9 !important;
+            color: #205b2b !important;
+        }
+
+        .legend {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 9px;
+            margin: 15px 0;
+        }
+
+        .legend span {
+            padding: 7px 10px;
+            border-radius: 5px;
+            font-size: 12px;
+            font-weight: bold;
+        }
+
+        .legend-retired {
+            background: #fde8e8;
+            color: #922b21;
+        }
+
+        .legend-overdue {
+            background: #ffe0dc;
+            color: #a12619;
+        }
+
+        .legend-orange {
+            background: #fff0df;
+            color: #914600;
+        }
+
+        .legend-yellow {
+            background: #fff9c4;
+            color: #665500;
+        }
+
+        .legend-blue {
+            background: #e3f2fd;
+            color: #124b80;
+        }
+
+        .legend-magenta {
+            background: #f8e1f7;
+            color: #7b1b72;
+        }
+
+        .legend-green {
+            background: #e8f5e9;
+            color: #205b2b;
+        }
+
+        .summary-note {
+            color: #607080;
+            font-size: 13px;
+            line-height: 1.6;
+        }
+
+        table.dataTable thead th {
+            white-space: nowrap;
+        }
+
+        @media (max-width: 600px) {
+            body {
+                padding: 10px;
+            }
+
+            .panel {
+                padding: 12px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+<div class="container">
+
+    <h1>Employee Retirement Dashboard</h1>
+
+    <!-- API -->
+    <div class="panel">
+        <h2>Load Employee Data</h2>
+
+        <div class="api-controls">
+            <input type="url"
+                   id="apiUrl"
+                   placeholder="Paste employee API URL here">
+
+            <button type="button" id="loadBtn">
+                Load Employees
+            </button>
+        </div>
+
+        <div id="message"></div>
+    </div>
+
+    <!-- Statistics -->
+    <div class="stats">
+        <div class="stat-card">
+            <div class="stat-label">Total Employees</div>
+            <div class="number" id="totalEmployees">0</div>
+        </div>
+
+        <div class="stat-card">
+            <div class="stat-label">Already Retired</div>
+            <div class="number" id="retiredEmployees">0</div>
+        </div>
+
+        <div class="stat-card">
+            <div class="stat-label">Not Retired</div>
+            <div class="number" id="activeEmployees">0</div>
+        </div>
+
+        <div class="stat-card">
+            <div class="stat-label">Retiring Within 100 Days</div>
+            <div class="number" id="retiringSoon">0</div>
+        </div>
+    </div>
+
+    <!-- Employee table -->
+    <div class="panel">
+        <h2>Employee List</h2>
+
+        <div class="filters">
+            <label for="retiredFilter">Retirement Status:</label>
+
+            <select id="retiredFilter">
+                <option value="">All Employees</option>
+                <option value="0">Not Retired (0)</option>
+                <option value="1">Already Retired (1)</option>
+            </select>
+        </div>
+
+        <div class="legend">
+            <span class="legend-retired">Already Retired</span>
+            <span class="legend-overdue">Retirement Date Passed</span>
+            <span class="legend-orange">0–100 Days</span>
+            <span class="legend-yellow">101–1,000 Days</span>
+            <span class="legend-blue">1,001–5,000 Days</span>
+            <span class="legend-magenta">5,001–10,000 Days</span>
+            <span class="legend-green">Over 10,000 Days</span>
+        </div>
+
+        <div class="table-wrapper">
+            <table id="employeeTable" class="display" style="width:100%">
+                <thead>
+                    <tr>
+                        <th>EmpNo</th>
+                        <th>EmpName</th>
+                        <th>Date of Retirement</th>
+                        <th>Days Remaining to Get Retired</th>
+                        <th>EmpType</th>
+                        <th>Division</th>
+                        <th>Department</th>
+                        <th>Designation</th>
+                        <th>IsRetired</th>
+                        <th>Email</th>
+                    </tr>
+                </thead>
+                <tbody></tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Retirement distribution -->
+    <div class="panel">
+        <h2>Retirement Distribution</h2>
+
+        <p class="summary-note">
+            The month-wise and year-wise reports group employees by their
+            retirement date. "Already Retired" is based on IsRetired = 1.
+            "Scheduled / Not Yet Retired" includes employees whose IsRetired
+            value is not 1. These are retirement counts, not actual leave
+            records.
+        </p>
+
+        <h3>Month-wise Distribution</h3>
+
+        <div class="table-wrapper">
+            <table id="monthlyTable" class="display" style="width:100%">
+                <thead>
+                    <tr>
+                        <th>Month</th>
+                        <th>Already Retired</th>
+                        <th>Scheduled / Not Yet Retired</th>
+                        <th>Total Employees</th>
+                    </tr>
+                </thead>
+                <tbody></tbody>
+            </table>
+        </div>
+
+        <h3 style="margin-top:30px">Year-wise Distribution</h3>
+
+        <div class="table-wrapper">
+            <table id="yearlyTable" class="display" style="width:100%">
+                <thead>
+                    <tr>
+                        <th>Year</th>
+                        <th>Already Retired</th>
+                        <th>Scheduled / Not Yet Retired</th>
+                        <th>Total Employees</th>
+                    </tr>
+                </thead>
+                <tbody></tbody>
+            </table>
+        </div>
+    </div>
+
+</div>
+
+<script>
+    let employeeTable = null;
+    let monthlyTable = null;
+    let yearlyTable = null;
+
+    let employeeData = [];
+    let topScrollResizeObserver = null;
+
+    // Parse dd-MM-yyyy dates, as in the supplied API.
+    function parseDate(value) {
+        if (!value) return null;
+
+        const parts = String(value).trim().split("-");
+
+        if (parts.length !== 3) return null;
+
+        const day = Number(parts[0]);
+        const month = Number(parts[1]);
+        const year = Number(parts[2]);
+
+        if (!day || !month || !year) return null;
+
+        const date = new Date(year, month - 1, day);
+
+        if (
+            date.getFullYear() !== year ||
+            date.getMonth() !== month - 1 ||
+            date.getDate() !== day
+        ) {
+            return null;
+        }
+
+        return date;
+    }
+
+    function formatDate(date) {
+        if (!date) return "Date unavailable";
+
+        const day = String(date.getDate()).padStart(2, "0");
+        const month = String(date.getMonth() + 1).padStart(2, "0");
+
+        return `${day}-${month}-${date.getFullYear()}`;
+    }
+
+    function getDaysRemaining(date) {
+        if (!date) return null;
+
+        const now = new Date();
+
+        const todayUTC = Date.UTC(
+            now.getFullYear(),
+            now.getMonth(),
+            now.getDate()
+        );
+
+        const retirementUTC = Date.UTC(
+            date.getFullYear(),
+            date.getMonth(),
+            date.getDate()
+        );
+
+        return Math.round((retirementUTC - todayUTC) / 86400000);
+    }
+
+    // Contract employees use EmpdCntrctTo.
+    // Other employees use RetirementDate.
+    function getRetirementDate(emp) {
+        if (
+            String(emp.EmpType || "").trim().toUpperCase() === "C"
+        ) {
+            return parseDate(emp.EmpdCntrctTo);
+        }
+
+        return parseDate(emp.RetirementDate);
+    }
+
+    function getIsRetired(emp) {
+        return String(emp.IsRetired ?? "").trim();
+    }
+
+    function getRowClass(emp, daysRemaining) {
+        if (getIsRetired(emp) === "1") {
+            return "retired-row";
+        }
+
+        if (daysRemaining === null) {
+            return "";
+        }
+
+        if (daysRemaining < 0) {
+            return "overdue-row";
+        }
+
+        if (daysRemaining <= 100) {
+            return "range-0-100";
+        }
+
+        if (daysRemaining <= 1000) {
+            return "range-101-1000";
+        }
+
+        if (daysRemaining <= 5000) {
+            return "range-1001-5000";
+        }
+
+        if (daysRemaining <= 10000) {
+            return "range-5001-10000";
+        }
+
+        return "range-over-10000";
+    }
+
+    function showMessage(message, isError = false) {
+        $("#message")
+            .text(message)
+            .toggleClass("error", isError)
+            .toggleClass("success", !isError);
+    }
+
+    // Load JSON from the supplied API URL.
+    async function loadEmployees() {
+        const apiUrl = $("#apiUrl").val().trim();
+
+        if (!apiUrl) {
+            showMessage("Please enter the API URL.", true);
+            return;
+        }
+
+        $("#loadBtn").prop("disabled", true).text("Loading...");
+        showMessage("Fetching employee data...");
+
+        try {
+            const response = await fetch(apiUrl, {
+                method: "GET",
+                headers: {
+                    "Accept": "application/json"
+                }
+            });
+
+            if (!response.ok) {
+                throw new Error(`API request failed: HTTP ${response.status}`);
+            }
+
+            const result = await response.json();
+
+            if (
+                result.Status !== undefined &&
+                Number(result.Status) !== 1
+            ) {
+                throw new Error(
+                    result.StatusMessage || "API returned an unsuccessful status."
+                );
+            }
+
+            const data = result.Data ?? result.data;
+
+            if (!Array.isArray(data)) {
+                throw new Error("The API response does not contain a Data array.");
+            }
+
+            employeeData = data;
+
+            renderEmployees(employeeData);
+            renderRetirementDistribution(employeeData);
+            updateStatistics(employeeData);
+
+            showMessage(`Successfully loaded ${employeeData.length} employees.`);
+        } catch (error) {
+            console.error(error);
+
+            showMessage(
+                error.message +
+                "\nCheck the API URL, authentication, and CORS settings.",
+                true
+            );
+        } finally {
+            $("#loadBtn").prop("disabled", false).text("Load Employees");
+        }
+    }
+
+    // Add a synchronized scrollbar above the DataTables horizontal scrollbar.
+    function setupTopScrollbar() {
+        const wrapper = document.querySelector("#employeeTable_wrapper");
+        if (!wrapper) return;
+
+        // DataTables 2 uses .dt-scroll-body when scrollX is enabled.
+        const scrollBody = wrapper.querySelector(".dt-scroll-body");
+        if (!scrollBody) return;
+
+        let topBar = wrapper.querySelector(".top-scrollbar");
+
+        if (!topBar) {
+            topBar = document.createElement("div");
+            topBar.className = "top-scrollbar";
+            topBar.setAttribute("aria-label", "Top horizontal table scrollbar");
+
+            const inner = document.createElement("div");
+            inner.className = "top-scrollbar-inner";
+
+            topBar.appendChild(inner);
+            scrollBody.parentNode.insertBefore(topBar, scrollBody);
+        }
+
+        const inner = topBar.firstElementChild;
+
+        // Avoid duplicate event handlers when the table is redrawn.
+        if (topBar._syncCleanup) {
+            topBar._syncCleanup();
+        }
+
+        let syncing = false;
+
+        function syncWidth() {
+            inner.style.width = scrollBody.scrollWidth + "px";
+            topBar.scrollLeft = scrollBody.scrollLeft;
+        }
+
+        function onTopScroll() {
+            if (syncing) return;
+            syncing = true;
+            scrollBody.scrollLeft = topBar.scrollLeft;
+            syncing = false;
+        }
+
+        function onBottomScroll() {
+            if (syncing) return;
+            syncing = true;
+            topBar.scrollLeft = scrollBody.scrollLeft;
+            syncing = false;
+        }
+
+        topBar.addEventListener("scroll", onTopScroll);
+        scrollBody.addEventListener("scroll", onBottomScroll);
+
+        topBar._syncCleanup = function () {
+            topBar.removeEventListener("scroll", onTopScroll);
+            scrollBody.removeEventListener("scroll", onBottomScroll);
+        };
+
+        if (topScrollResizeObserver) {
+            topScrollResizeObserver.disconnect();
+        }
+
+        if (typeof ResizeObserver !== "undefined") {
+            topScrollResizeObserver = new ResizeObserver(syncWidth);
+            topScrollResizeObserver.observe(scrollBody);
+            topScrollResizeObserver.observe(scrollBody.firstElementChild || scrollBody);
+        }
+
+        requestAnimationFrame(syncWidth);
+        setTimeout(syncWidth, 150);
+    }
+
+    function renderEmployees(data) {
+        if (employeeTable) {
+            employeeTable.destroy();
+            employeeTable = null;
+        }
+
+        const tbody = document.querySelector("#employeeTable tbody");
+        tbody.replaceChildren();
+
+        data.forEach(emp => {
+            const retirementDate = getRetirementDate(emp);
+            const daysRemaining = getDaysRemaining(retirementDate);
+            const retiredStatus = getIsRetired(emp);
+
+            let remainingText;
+
+            if (retiredStatus === "1") {
+                remainingText = "Already retired";
+            } else if (daysRemaining === null) {
+                remainingText = "Date unavailable";
+            } else if (daysRemaining < 0) {
+                remainingText = `Overdue by ${Math.abs(daysRemaining)} days`;
+            } else {
+                remainingText = `${daysRemaining} days`;
+            }
+
+            const tr = document.createElement("tr");
+            tr.className = getRowClass(emp, daysRemaining);
+
+            // Requested first four columns:
+            // EmpNo, EmpName, Retirement Date, Days Remaining.
+            const values = [
+                emp.EmpNo ?? emp.EmpCode ?? "",
+                emp.EmpName ?? "",
+                formatDate(retirementDate),
+                remainingText,
+                emp.EmpType ?? "",
+                emp.EmpDivision ?? "",
+                emp.EmpDepartment ?? "",
+                emp.EmpDesignation ?? "",
+                retiredStatus === "1"
+                    ? "1 - Retired"
+                    : retiredStatus === "0"
+                        ? "0 - Not Retired"
+                        : "Unknown",
+                emp.EmpEmail ?? ""
+            ];
+
+            values.forEach(value => {
+                const td = document.createElement("td");
+                td.textContent = String(value ?? "");
+                tr.appendChild(td);
+            });
+
+            // ISO date for chronological sorting.
+            if (retirementDate) {
+                const sortableDate =
+                    `${retirementDate.getFullYear()}-` +
+                    `${String(retirementDate.getMonth() + 1).padStart(2, "0")}-` +
+                    `${String(retirementDate.getDate()).padStart(2, "0")}`;
+
+                tr.cells[2].setAttribute("data-order", sortableDate);
+            }
+
+            if (daysRemaining !== null) {
+                tr.cells[3].setAttribute("data-order", daysRemaining);
+            }
+
+            tbody.appendChild(tr);
+        });
+
+        employeeTable = new DataTable("#employeeTable", {
+            pageLength: 25,
+            lengthMenu: [10, 25, 50, 100],
+            order: [[1, "asc"]],
+            scrollX: true,
+            autoWidth: false
+        });
+
+        setupTopScrollbar();
+
+        // Keep the status filter working after data reloads.
+        $("#retiredFilter").off("change").on("change", function () {
+            const value = this.value;
+
+            employeeTable
+                .column(8)
+                .search(value === "" ? "" : "^" + value, true, false)
+                .draw();
+        });
+
+        $("#retiredFilter").trigger("change");
+
+        // Recalculate scrollbar size after pagination, sorting, and searching.
+        $("#employeeTable").off("draw.dt").on("draw.dt", function () {
+            setupTopScrollbar();
+        });
+
+        employeeTable.on("draw", function () {
+            setupTopScrollbar();
+        });
+    }
+
+    function updateStatistics(data) {
+        const total = data.length;
+
+        const retired = data.filter(
+            emp => getIsRetired(emp) === "1"
+        ).length;
+
+        const active = data.filter(
+            emp => getIsRetired(emp) === "0"
+        ).length;
+
+        const retiringSoon = data.filter(emp => {
+            if (getIsRetired(emp) !== "0") return false;
+
+            const date = getRetirementDate(emp);
+            const days = getDaysRemaining(date);
+
+            return days !== null && days >= 0 && days <= 100;
+        }).length;
+
+        $("#totalEmployees").text(total);
+        $("#retiredEmployees").text(retired);
+        $("#activeEmployees").text(active);
+        $("#retiringSoon").text(retiringSoon);
+    }
+
+    function renderRetirementDistribution(data) {
+        if (monthlyTable) {
+            monthlyTable.destroy();
+            monthlyTable = null;
+        }
+
+        if (yearlyTable) {
+            yearlyTable.destroy();
+            yearlyTable = null;
+        }
+
+        const monthly = new Map();
+        const yearly = new Map();
+
+        data.forEach(emp => {
+            const date = getRetirementDate(emp);
+
+            // Ignore records without a usable retirement date.
+            if (!date) return;
+
+            const year = date.getFullYear();
+            const month = date.getMonth();
+            const monthKey =
+                `${year}-${String(month + 1).padStart(2, "0")}`;
+
+            const isRetired = getIsRetired(emp) === "1";
+
+            // Month-wise grouping.
+            if (!monthly.has(monthKey)) {
+                monthly.set(monthKey, {
+                    year,
+                    month,
+                    retired: 0,
+                    scheduled: 0,
+                    total: 0
+                });
+            }
+
+            const monthItem = monthly.get(monthKey);
+            monthItem.total++;
+
+            if (isRetired) {
+                monthItem.retired++;
+            } else {
+                monthItem.scheduled++;
+            }
+
+            // Year-wise grouping.
+            if (!yearly.has(year)) {
+                yearly.set(year, {
+                    year,
+                    retired: 0,
+                    scheduled: 0,
+                    total: 0
+                });
+            }
+
+            const yearItem = yearly.get(year);
+            yearItem.total++;
+
+            if (isRetired) {
+                yearItem.retired++;
+            } else {
+                yearItem.scheduled++;
+            }
+        });
+
+        // Month-wise table.
+        const monthBody = document.querySelector("#monthlyTable tbody");
+        monthBody.replaceChildren();
+
+        [...monthly.values()]
+            .sort((a, b) => a.year - b.year || a.month - b.month)
+            .forEach(item => {
+                const monthName = new Date(
+                    item.year, item.month, 1
+                ).toLocaleString("en-IN", {
+                    month: "long",
+                    year: "numeric"
+                });
+
+                const tr = document.createElement("tr");
+
+                [
+                    monthName,
+                    item.retired,
+                    item.scheduled,
+                    item.total
+                ].forEach(value => {
+                    const td = document.createElement("td");
+                    td.textContent = String(value);
+                    tr.appendChild(td);
+                });
+
+                monthBody.appendChild(tr);
+            });
+
+        monthlyTable = new DataTable("#monthlyTable", {
+            pageLength: 12,
+            order: [[0, "asc"]]
+        });
+
+        // Year-wise table.
+        const yearBody = document.querySelector("#yearlyTable tbody");
+        yearBody.replaceChildren();
+
+        [...yearly.values()]
+            .sort((a, b) => a.year - b.year)
+            .forEach(item => {
+                const tr = document.createElement("tr");
+
+                [
+                    item.year,
+                    item.retired,
+                    item.scheduled,
+                    item.total
+                ].forEach(value => {
+                    const td = document.createElement("td");
+                    td.textContent = String(value);
+                    tr.appendChild(td);
+                });
+
+                yearBody.appendChild(tr);
+            });
+
+        yearlyTable = new DataTable("#yearlyTable", {
+            pageLength: 10,
+            order: [[0, "asc"]]
+        });
+    }
+
+    $("#loadBtn").on("click", loadEmployees);
+
+    $("#apiUrl").on("keydown", function (event) {
+        if (event.key === "Enter") {
+            loadEmployees();
+        }
+    });
+</script>
+
+</body>
+</html>
+```
